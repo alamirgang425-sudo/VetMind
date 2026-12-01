@@ -6,6 +6,8 @@ O‘zbekiston chorvachiligi uchun raqamli platforma: chorvador, veterinar va vet
 
 `index.html` — butun MVP bitta faylda (mobil veb-ilova: HTML, CSS va JavaScript).
 
+`api/triage.js` — AI triaj uchun server funksiyasi (OpenAI kaliti faqat shu yerda, maxfiy o‘zgaruvchidan o‘qiladi).
+
 ## MVP imkoniyatlari
 
 - **Chorvador:** ariza (alomatlar, ovoz, rasm), AI triaj, holat kuzatuvi, e-retsept bo‘yicha dorini dorixonadan band qilish, do‘kon (ozuqa, naslli urug‘, retseptsiz dorilar — savat va bron), raqamli hayvon pasporti va eslatmalar, chorva bozori, sug‘urta va kredit arizasi.
@@ -19,6 +21,33 @@ O‘zbekiston chorvachiligi uchun raqamli platforma: chorvador, veterinar va vet
 ## Ishga tushirish
 
 `index.html` Claude artefakti sifatida yozilgan: umumiy ma’lumotlar bazasi, AI triaj va ovozli kiritish shu muhitda ishlaydi. Oddiy brauzerda ochilsa, ilova **namuna rejimida** ishlaydi — barcha bo‘limlarni sinash mumkin, ma’lumotlar faqat shu oynada saqlanadi.
+
+## OpenAI API kalitini ulash
+
+Kalit **hech qachon** `index.html`, boshqa kod fayli yoki GitHub’ga yozilmaydi. U faqat serverda, `OPENAI_API_KEY` maxfiy o‘zgaruvchisida turadi. Brauzer AI so‘rovini saytning o‘z `api/triage.js` funksiyasiga yuboradi, kalitni esa faqat shu funksiya ko‘radi.
+
+**Vercel’da (tavsiya etiladi):**
+
+1. vercel.com → *Add New… → Project* → `VetMind` repozitoriysini import qiling → *Deploy*.
+2. *Project → Settings → Environment Variables* → nomi `OPENAI_API_KEY`, qiymati — kalitingiz, *Sensitive* belgisini yoqing, *Production* va *Preview* muhitlarini tanlang → *Save*.
+3. Ixtiyoriy: `OPENAI_MODEL` (standart `gpt-4o-mini`).
+4. *Deployments* → oxirgi deploy → *Redeploy*. O‘zgaruvchilar faqat yangi deploydan keyin ishlaydi.
+
+Terminal orqali ham bo‘ladi — kalit buyruq ichida yozilmaydi, uni CLI o‘zi so‘raydi:
+
+```bash
+vercel env add OPENAI_API_KEY production
+```
+
+**Kompyuterda sinash:** `.env.example` faylini `.env.local` nomi bilan nusxalang, kalitni shu faylga yozing (u `.gitignore`da, GitHub’ga tushmaydi) va `vercel dev` bilan ishga tushiring.
+
+**Xavfsizlik:**
+
+- OpenAI kabinetida (*Settings → Limits*) oylik xarajat chegarasini qo‘ying.
+- Funksiya faqat shu saytning o‘z sahifalaridan kelgan so‘rovlarni qabul qiladi, matn va rasm hajmini cheklaydi, kalitni logga yozmaydi.
+- Kalit tasodifan oshkor bo‘lsa, OpenAI kabinetida darhol o‘chirib, yangisini yarating.
+
+Claude artefakti ichida AI triaj Claude orqali ishlaydi va kalit talab qilmaydi.
 
 ## Keyingi bosqich
 

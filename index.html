@@ -318,7 +318,7 @@ function viewNew(){
   const photoIn=h("input",{id:"nr-photo",type:"file",accept:"image/*",onchange:e=>{draft.photo=e.target.files[0]||null;draft.ai=null;photoLbl.textContent=draft.photo?draft.photo.name:"Rasm tanlanmagan"}});
   const photoLbl=h("span",{class:"meta"},draft.photo?draft.photo.name:"Rasm tanlanmagan");
   const aiBox=h("div");const paintAi=()=>aiBox.replaceChildren(draft.ai?aiCard(draft.ai):h("span"));paintAi();
-  const aiBtn=h("button",{class:"btn gold block",type:"button",disabled:!S.sample,onclick:async()=>{aiBtn.disabled=true;aiBtn.textContent="AI baholamoqda…";try{draft.ai=await runTriage();paintAi()}catch(e){toast(e&&e.code==="not_granted"?"AI yordamchiga ruxsat berilmadi":"AI javob bermadi, keyinroq urinib ko‘ring")}aiBtn.disabled=false;aiBtn.textContent="AI bilan shoshilinchlikni baholash"}},S.sample?"AI bilan shoshilinchlikni baholash":"AI yordamchi bu oynada mavjud emas");
+  const aiBtn=h("button",{class:"btn gold block",type:"button",disabled:!aiAvailable(),onclick:async()=>{aiBtn.disabled=true;aiBtn.textContent="AI baholamoqda…";try{draft.ai=await runTriage();paintAi()}catch(e){toast(e&&e.code==="not_granted"?"AI yordamchiga ruxsat berilmadi":e&&e.code==="proxy"?e.message:"AI javob bermadi, keyinroq urinib ko‘ring")}aiBtn.disabled=false;aiBtn.textContent="AI bilan shoshilinchlikni baholash"}},aiAvailable()?"AI bilan shoshilinchlikni baholash":"AI yordamchi bu oynada mavjud emas");
   const send=h("button",{class:"btn block",type:"button",onclick:async()=>{
     if(!draft.symptoms.length&&!draft.note.trim()){toast("Kamida bitta alomat tanlang yoki izoh yozing");return}
     send.disabled=true;
@@ -340,7 +340,18 @@ function wireMic(btn,ta){const d=S.dict;MIC.btn=btn;MIC.ta=ta;
   btn.addEventListener("click",()=>{ if(d.active()){d.stop().catch(()=>{});return} MIC.base=ta.value;
     d.start({language:"uz"}).catch(e=>{ if(e&&e.code==="unavailable")d.start().catch(()=>btn.remove()); else if(e&&e.code==="not_granted")btn.remove() })});
 }
+// Outside Claude, AI triage goes through this site's own server function (/api/triage),
+// which holds the OpenAI key. No key ever lives in this file.
+const AI_PROXY=/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname)?"/api/triage":null;
+const aiAvailable=()=>!!(S.sample||AI_PROXY);
+async function imageToDataUrl(file,max=1024){const bmp=await createImageBitmap(file);const s=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  const c=document.createElement("canvas");c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return c.toDataURL("image/jpeg",0.8)}
+async function triageViaProxy(){
+  let image=null;if(draft.photo){try{image=await imageToDataUrl(draft.photo)}catch{}}
+  const res=await fetch(AI_PROXY,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({animal:draft.animal,count:draft.count,symptoms:draft.symptoms,note:draft.note,image})});
+  const j=await res.json().catch(()=>({}));if(!res.ok)throw{code:"proxy",message:j.error||"AI javob bermadi"};return j}
 async function runTriage(){
+  if(!S.sample){const r=await triageViaProxy();return{...r,at:Date.now()}}
   const sp=ANIMALS.find(a=>a[0]===draft.animal)[1];
   const prompt=`Sen O‘zbekistondagi chorvadorlar uchun veterinariya triaj yordamchisisan. Tashxis qo‘yma, dori nomi yoki dozasini aytma.
 Hayvon: ${sp}, soni: ${draft.count}. Alomatlar: ${draft.symptoms.join(", ")||"ko‘rsatilmagan"}. Chorvador izohi: ${draft.note||"yo‘q"}.
