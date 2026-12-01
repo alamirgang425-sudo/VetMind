@@ -41,6 +41,8 @@ main{flex:1;padding-block:16px 96px;padding-left:max(16px,env(safe-area-inset-le
 .tab{background:none;border:0;padding:10px 4px 12px;font-size:12px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
 .tab svg{width:22px;height:22px}
 .tab[aria-current="page"]{color:var(--brand);font-weight:600}
+.tab-ic{position:relative;display:inline-flex}
+.badge{position:absolute;top:-6px;left:14px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
 h1{font-size:22px;margin:4px 0 0;text-wrap:balance;letter-spacing:-.01em}
 h2{font-size:16px;margin:0}
 .sub{color:var(--muted);font-size:13px;margin:0}
@@ -136,8 +138,13 @@ const DRUGS=[
  ["ad3","Vitamin AD3E","in’ektsiya, 100 ml","Vitamin"],["tet","Tetravit","in’ektsiya, 100 ml","Vitamin"],
  ["b12","Butafosfan + B12","in’ektsiya, 100 ml","Metabolik"],["cal","Kalsiy borglyukonat","eritma, 450 ml","Metabolik"],
  ["glu","Glyukoza 40 %","eritma, 200 ml","Metabolik"],["nov","Novokain 0,5 %","eritma, 200 ml","Og‘riqsizlantirish"],
- ["iod","Yod eritmasi 5 %","100 ml","Antiseptik"],["syn","Sintomitsin linimenti","25 g","Antiseptik"]
-].map(([id,name,form,cat])=>({id,name,form,cat}));
+ ["iod","Yod eritmasi 5 %","100 ml","Antiseptik"],["syn","Sintomitsin linimenti","25 g","Antiseptik"],
+ ["omk","Omuxta yem (qoramol uchun)","qop, 40 kg","Ozuqa"],["kep","Bug‘doy kepagi","qop, 30 kg","Ozuqa"],["shr","Kungaboqar kunjarasi (shrot)","qop, 40 kg","Ozuqa"],
+ ["tuz","Yalama tuz-mineral blok","5 kg","Ozuqa"],["prm","Premiks (vitamin-mineral)","1 kg","Ozuqa"],["szb","Buzoq uchun sut o‘rnini bosuvchi","qop, 25 kg","Ozuqa"],
+ ["uhl","Naslli urug‘: Holshteyn","1 doza","Genetika"],["usm","Naslli urug‘: Simmental","1 doza","Genetika"],["ush","Naslli urug‘: Shvits","1 doza","Genetika"]
+].map(([id,name,form,cat])=>({id,name,form,cat,kind:cat==="Ozuqa"?"ozuqa":cat==="Genetika"?"genetika":"dori",rxOnly:["Antibiotik","Gormon"].includes(cat)}));
+const KIND_NAME={dori:"Dorilar",ozuqa:"Ozuqa",genetika:"Genetika"};const KIND_RATE={dori:0.10,ozuqa:0.04,genetika:0.10};
+const orderCommission=o=>(o.items||[]).reduce((a,i)=>a+i.qty*i.price*(KIND_RATE[(DRUG[i.drugId]||{}).kind]||0.1),0);
 const DRUG=Object.fromEntries(DRUGS.map(d=>[d.id,d]));
 const STATUS=[["new","Yuborildi"],["accepted","Qabul qildi"],["onway","Yo‘lda"],["arrived","Yetib keldi"],["done","Yakunlandi"]];
 const STATUS_IX=Object.fromEntries(STATUS.map((s,i)=>[s[0],i]));
@@ -220,15 +227,15 @@ function subscribe(){
   db.collection("listings").orderBy("createdAt","desc").limit(300).onSnapshot(s=>{S.listings=list(s);liveRender()},onErr);
   db.collection("offers").orderBy("createdAt","desc").limit(500).onSnapshot(s=>{S.offers=list(s);liveRender()},onErr);
   db.doc("leads/"+S.uid).onSnapshot(s=>{S.myLead=s.exists?s.data():null;if(S.tab==="fin"&&!document.activeElement?.closest?.("[data-editing]"))render()},()=>{});
-  (S.user?S.user.isOwner():Promise.resolve(true)).then(own=>{if(own)db.collection("leads").onSnapshot(s=>{S.allLeads=list(s);if(S.tab==="stats")render()},()=>{})}).catch(()=>{});
+  (S.user?S.user.isOwner():Promise.resolve(true)).then(own=>{S.isOwner=!!own;if(own)db.collection("leads").onSnapshot(s=>{S.allLeads=list(s);if(S.tab==="stats")render()},()=>{})}).catch(()=>{});
   db.doc("data/users/"+S.uid+"/profile").collection("animals").onSnapshot(s=>{S.animals=list(s);if(S.tab==="herd")render();if(S.sheet&&S.sheet.kind==="animal")openAnimal(S.sheet.id)},onErr);
 }
-function liveRender(){ if(!S.me)return; if(isLive())render(); if(S.sheet&&S.sheet.kind==="req")openRequest(S.sheet.id,true); if(S.sheet&&S.sheet.kind==="listing")openListing(S.sheet.id,true) }
+function liveRender(){ if(!S.me)return; if(isLive())render(); else renderTabs(); if(S.sheet&&S.sheet.kind==="req")openRequest(S.sheet.id,true); if(S.sheet&&S.sheet.kind==="listing")openListing(S.sheet.id,true) }
 function rerenderStatic(){ if(S.tab==="new")render() }
 
 /* ---------- Shell ---------- */
 const TABS={
- farmer:[["new","Ariza","plus"],["myreq","Arizalar","list"],["market","Bozor","cart"],["herd","Podam","herd"],["fin","Moliya","shield"],["search","Dorilar","pill"]],
+ farmer:[["new","Ariza","plus"],["myreq","Arizalar","list"],["market","Bozor","cart"],["herd","Podam","herd"],["fin","Moliya","shield"],["shop","Do‘kon","box"]],
  vet:[["inbox","Arizalar","bell"],["requests","Mening ishim","steth"],["profile","Profil","user"],["stats","Ko‘rsatkich","chart"]],
  pharmacy:[["orders","Buyurtmalar","box"],["stock","Qoldiq","pill"],["profile","Profil","user"],["stats","Ko‘rsatkich","chart"]]};
 const ROLE_NAME={farmer:"Chorvador",vet:"Veterinar",pharmacy:"Dorixona"};
@@ -240,12 +247,20 @@ function render(){
   const tabs=TABS[S.me.role];if(!tabs.some(t=>t[0]===S.tab)&&S.tab!=="stats")S.tab=tabs[0][0];
   document.getElementById("roleLabel").textContent=ROLE_NAME[S.me.role]+" · "+(S.me.district||S.me.region||"");
   sw.hidden=false;tabsEl.hidden=false;document.getElementById("statsBtn").hidden=S.me.role!=="farmer";
-  const tin=document.getElementById("tabsIn");tin.replaceChildren(...tabs.map(([k,l,i])=>h("button",{class:"tab",type:"button","aria-current":S.tab===k?"page":null,onclick:()=>{S.tab=k;render();window.scrollTo(0,0)}},ic(i),l)));
+  renderTabs();
   if(!S.shared)v.append(h("div",{class:"banner"},"Namuna rejimi: ilova tizimga kirmagan holda ochilgan, ma’lumotlar faqat shu oynada turadi. Claude’ga kirgan holda oching — ma’lumotlar barcha foydalanuvchilar o‘rtasida real vaqtda almashadi."));
-  const views={market:viewMarket,fin:viewFin,new:viewNew,myreq:viewMyReq,herd:viewHerd,search:viewSearch,stats:viewStats,inbox:viewInbox,requests:viewVetWork,profile:viewProfile,orders:viewOrders,stock:viewStock};
+  const views={market:viewMarket,fin:viewFin,new:viewNew,myreq:viewMyReq,herd:viewHerd,shop:viewShop,stats:viewStats,inbox:viewInbox,requests:viewVetWork,profile:viewProfile,orders:viewOrders,stock:viewStock};
   v.append(...[].concat(views[S.tab]()).filter(x=>x!=null&&x!==false));
 }
 document.getElementById("statsBtn").addEventListener("click",()=>{S.tab="stats";closeSheet();render();window.scrollTo(0,0)});
+function tabBadge(k){const me=S.me,u=S.uid;
+  if(me.role==="farmer"){if(k==="myreq")return S.requests.filter(r=>r.farmerId===u&&r.status!=="done").length;if(k==="market")return S.offers.filter(o=>o.sellerId===u&&o.status==="pending").length;if(k==="shop")return cartCount()}
+  if(me.role==="vet"){if(k==="inbox")return S.requests.filter(r=>r.status==="new"&&r.region===me.region&&norm(r.district)===norm(me.district)).length+verifyQueue().length;if(k==="requests")return S.requests.filter(r=>r.vetId===u&&r.status!=="done").length}
+  if(me.role==="pharmacy"&&k==="orders")return S.orders.filter(o=>o.pharmacyId===u&&o.status==="reserved").length;
+  return 0}
+function renderTabs(){if(!S.me)return;const tin=document.getElementById("tabsIn");
+  tin.replaceChildren(...TABS[S.me.role].map(([k,l,i])=>{const n=tabBadge(k);return h("button",{class:"tab",type:"button","aria-current":S.tab===k?"page":null,"aria-label":l+(n?", "+n+" ta yangi":""),onclick:()=>{S.tab=k;render();window.scrollTo(0,0)}},
+    h("span",{class:"tab-ic"},ic(i),n?h("span",{class:"badge num"},n>99?"99+":String(n)):null),l)}))}
 document.getElementById("switchRole").addEventListener("click",()=>{S.prevMe=S.me;S.me=null;S.tab=null;closeSheet();render()});
 
 /* ---------- Onboarding ---------- */
@@ -313,7 +328,7 @@ function viewNew(){
       draft={animal:"sigir",count:1,symptoms:[],note:"",ai:null,photo:null};S.tab="myreq";render();toast("Ariza tumaningizdagi veterinarlarga yuborildi");openRequest(ref.id);
     }catch(e){toast(writeErr(e));send.disabled=false}}},"Arizani yuborish");
   const vetsHere=S.vets.filter(v=>norm(v.district)===norm(me.district)&&v.online).length;
-  return[h("div",null,h("h1",null,"Yangi ariza"),h("p",{class:"sub"},me.district+" tumani · hozir "+vetsHere+" ta veterinar onlayn")),
+  return[outbreakBanner(me.region,me.district),h("div",null,h("h1",null,"Yangi ariza"),h("p",{class:"sub"},me.district+" tumani · hozir "+vetsHere+" ta veterinar onlayn")),
     h("div",{class:"card"},h("h2",null,"Hayvon"),animal,h("label",{class:"f"},"Bosh soni",count)),
     h("div",{class:"card"},h("h2",null,"Alomatlar"),sym,h("label",{class:"f"},"Izoh",h("div",{class:"row"},h("div",{class:"grow"},note),mic)),
       h("label",{class:"f"},"Rasm (ixtiyoriy, faqat AI tahlili uchun)",photoIn),photoLbl),
@@ -407,7 +422,7 @@ function openRx(r){
      h("div",{class:"grid2"},h("label",{class:"f"},"Doza va kurs",h("input",{value:x.dose||"",placeholder:"5 ml, kuniga 1 marta, 3 kun",oninput:e=>x.dose=e.target.value})),
        h("label",{class:"f"},"Miqdor (dona)",h("input",{type:"number",min:"1",value:String(x.qty||1),oninput:e=>x.qty=Math.max(1,+e.target.value||1)}))))),
      rx.length?"":h("div",{class:"empty"},"Quyidan dori qo‘shing"));
-  const pick=h("select",{id:"rx-pick"},h("option",{value:""},"Dori tanlang…"),DRUGS.map(d=>h("option",{value:d.id},d.name+" — "+d.form)));
+  const pick=h("select",{id:"rx-pick"},h("option",{value:""},"Dori tanlang…"),DRUGS.filter(d=>d.kind==="dori").map(d=>h("option",{value:d.id},d.name+" — "+d.form)));
   pick.addEventListener("change",()=>{if(pick.value&&!rx.some(x=>x.drugId===pick.value))rx.push({drugId:pick.value,dose:"",qty:1});pick.value="";draw()});
   const diag=h("textarea",{id:"rx-diag",placeholder:"Dastlabki xulosa (chorvador ko‘radi)"},r.diagnosis||"");
   draw();S.sheet={kind:"rx",id:r.id};
@@ -480,16 +495,61 @@ function openAnimal(id){const a=id?S.animals.find(x=>x.id===id):null;if(id&&!a)r
     h("div",{class:"card"},h("h2",null,"Tarix"),ev.length?h("table",{class:"tbl"},h("tbody",null,ev.map(e=>h("tr",null,h("td",{class:"num"},dateStr(e.date)),h("td",null,h("b",null,EVT[e.type]||e.type),e.note?h("div",{class:"meta"},e.note):null))))):h("div",{class:"meta"},"Hali yozuv yo‘q")),
     h("button",{class:"btn ghost block",type:"button",onclick:async()=>{try{await S.db.doc("data/users/"+S.uid+"/profile").collection("animals").doc(a.id).delete();closeSheet();toast("O‘chirildi")}catch(e){toast(writeErr(e))}}},"Hayvonni o‘chirish"))}
 
-/* ---------- Farmer: drug search ---------- */
-let searchQ="";
-function viewSearch(){const me=S.me;const phs=pharmaciesNear(me.region,me.district);
+/* ---------- Farmer: shop (dori, ozuqa, genetika) ---------- */
+let searchQ="",shopKind="ozuqa";const CART={};
+const cartCount=()=>Object.values(CART).reduce((a,m)=>a+Object.values(m).reduce((x,y)=>x+y,0),0);
+function addCart(phId,id,delta){const m=CART[phId]=CART[phId]||{};m[id]=Math.max(0,(m[id]||0)+delta);if(!m[id])delete m[id];if(!Object.keys(m).length)delete CART[phId]}
+function paintCart(el){const parts=Object.entries(CART).map(([phId,m])=>{const ph=S.pharmacies.find(p=>p.id===phId);if(!ph)return null;
+    let total=0;const rows=Object.entries(m).map(([id,q])=>{const pr=stockOf(ph,id).price;total+=pr*q;
+      return h("div",{class:"row"},h("span",{class:"grow"},DRUG[id].name),h("button",{class:"btn ghost sm",type:"button","aria-label":"Kamaytirish",onclick:()=>{addCart(phId,id,-1);paintCart(el);renderTabs()}},"−"),h("b",{class:"num"},String(q)),
+        h("button",{class:"btn ghost sm",type:"button","aria-label":"Ko‘paytirish",onclick:()=>{if(q+1>stockOf(ph,id).q){toast("Qoldiqda bundan ko‘p yo‘q");return}addCart(phId,id,1);paintCart(el);renderTabs()}},"+"),h("span",{class:"num meta",style:"min-width:90px;text-align:right"},fmt(pr*q)))});
+    return h("div",{class:"card",style:"border-color:var(--brand)"},h("div",{class:"row"},h("h2",{class:"grow"},"Savat · "+ph.name),h("span",{class:"meta"},ph.address||ph.district)),...rows,
+      h("button",{class:"btn block",type:"button",onclick:e=>checkout(ph,e.target)},"Band qilish · "+fmt(total)+" so‘m"))}).filter(Boolean);
+  el.replaceChildren(...parts)}
+async function checkout(ph,btn){const m=CART[ph.id];if(!m)return;btn.disabled=true;
+  const items=Object.entries(m).map(([id,q])=>({drugId:id,qty:q,price:stockOf(ph,id).price}));
+  if(items.some(i=>i.qty>stockOf(ph,i.drugId).q)){toast("Qoldiq o‘zgardi, savatni tekshiring");btn.disabled=false;return}
+  try{await S.db.collection("orders").add({requestId:null,source:"shop",farmerId:S.uid,farmerName:S.me.name,phone:S.me.phone,pharmacyId:ph.id,pharmacyName:ph.name,items,total:items.reduce((a,i)=>a+i.qty*i.price,0),status:"reserved",createdAt:Date.now()});
+    delete CART[ph.id];render();toast("Band qilindi: "+ph.name)}catch(e){toast(writeErr(e));btn.disabled=false}}
+function myShopOrders(){return S.orders.filter(o=>o.farmerId===S.uid&&!o.requestId&&o.status!=="given"&&o.status!=="cancelled")}
+function viewShop(){const me=S.me;const phs=pharmaciesNear(me.region,me.district);
+  const cartEl=h("div",{class:"list"});paintCart(cartEl);
   const out=h("div",{class:"list"});
-  const draw=()=>{const q=norm(searchQ);const ds=DRUGS.filter(d=>!q||norm(d.name+" "+d.cat).includes(q));
-    out.replaceChildren(...ds.map(d=>{const offers=phs.map(p=>({ph:p,...stockOf(p,d.id)})).filter(o=>o.q>0).sort((a,b)=>a.price-b.price);const lab=availLabel(offers.length?Math.max(...offers.map(o=>o.q)):0);
+  const draw=()=>{const q=norm(searchQ);const ds=DRUGS.filter(d=>d.kind===shopKind&&(!q||norm(d.name+" "+d.cat).includes(q)));
+    out.replaceChildren(...(ds.length?ds.map(d=>{const offers=phs.map(p=>({ph:p,...stockOf(p,d.id)})).filter(o=>o.q>0).sort((a,b)=>a.price-b.price);const lab=availLabel(offers.length?Math.max(...offers.map(o=>o.q)):0);
       return h("div",{class:"card"},h("div",{class:"row"},h("div",{class:"grow"},h("b",null,d.name),h("div",{class:"meta"},d.form+" · "+d.cat)),h("span",{class:"pill "+lab[1]},lab[0])),
-        ...offers.slice(0,3).map(o=>h("div",{class:"row meta"},h("span",{class:"grow"},o.ph.name+" · "+(o.ph.address||o.ph.district)),h("span",{class:"num"},fmt(o.price)+" so‘m"))))}))};
-  const inp=h("input",{id:"s-q",type:"search",placeholder:"Dori nomi yoki guruhi",value:searchQ,oninput:e=>{searchQ=e.target.value;draw()}});draw();
-  return[h("div",null,h("h1",null,"Dori qidirish"),h("p",{class:"sub"},phs.length+" ta dorixona qoldig‘i bo‘yicha · "+me.district)),inp,phs.length?null:h("div",{class:"empty"},"Tumaningizda hali dorixona ro‘yxatdan o‘tmagan."),out]}
+        d.rxOnly?h("div",{class:"meta"},"Faqat veterinar retsepti bo‘yicha beriladi — “Ariza” orqali veterinar chaqiring."):null,
+        ...offers.slice(0,3).map(o=>h("div",{class:"row"},h("span",{class:"grow meta"},o.ph.name+" · "+o.q+" ta"),h("b",{class:"num"},fmt(o.price)+" so‘m"),
+          d.rxOnly?null:h("button",{class:"btn ghost sm",type:"button",onclick:()=>{const have=(CART[o.ph.id]||{})[d.id]||0;if(have+1>o.q){toast("Qoldiqda bundan ko‘p yo‘q");return}addCart(o.ph.id,d.id,1);paintCart(cartEl);renderTabs();toast("Savatga qo‘shildi")}},"+ Savat"))))}):[h("div",{class:"empty"},"Topilmadi")]))};
+  const inp=h("input",{id:"s-q",type:"search",placeholder:"Nomi yoki guruhi",value:searchQ,oninput:e=>{searchQ=e.target.value;draw()}});draw();
+  const kinds=h("div",{class:"chips"},Object.entries(KIND_NAME).map(([k,l])=>h("button",{class:"chip",type:"button","aria-pressed":String(shopKind===k),onclick:()=>{shopKind=k;render()}},l)));
+  const mine=myShopOrders();
+  return[h("div",null,h("h1",null,"Do‘kon"),h("p",{class:"sub"},"Ozuqa, naslli urug‘ va retseptsiz dorilar · "+phs.length+" ta ta’minotchi · "+me.district)),kinds,inp,
+    phs.length?null:h("div",{class:"empty"},"Tumaningizda hali dorixona yoki ta’minotchi ro‘yxatdan o‘tmagan."),cartEl,
+    mine.length?h("div",{class:"card"},h("h2",null,"Buyurtmalarim"),...mine.map(o=>h("div",{class:"row"},h("span",{class:"grow"},o.pharmacyName+" · "+fmt(o.total)+" so‘m"),h("span",{class:"pill "+(o.status==="ready"?"p-gold":"p-warn")},ORDER_ST[o.status])))):null,out]}
+
+/* ---------- Owner admin ---------- */
+const LEAD_ST={new:"Yangi",approved:"Ma’qullandi",rejected:"Rad etildi"};
+function adminPanel(){const leads=(S.allLeads||[]).slice().sort((a,b)=>b.createdAt-a.createdAt);const act=S.listings.filter(l=>l.status==="active");
+  const setLead=async(l,st)=>{try{await S.db.doc("leads/"+l.id).update({status:st,decidedAt:Date.now()});toast(LEAD_ST[st])}catch(e){toast(writeErr(e))}};
+  return h("div",{class:"card",style:"border-color:var(--gold)"},h("h2",null,"Boshqaruv (faqat egaga ko‘rinadi)"),
+    h("b",null,"Moliya arizalari ("+leads.length+")"),leads.length?null:h("div",{class:"meta"},"Hali ariza yo‘q"),
+    ...leads.slice(0,20).map(l=>h("div",{class:"row",style:"border-top:1px solid var(--line);padding-top:8px"},h("div",{class:"grow"},h("div",null,(l.type==="credit"?"Kredit · "+fmt(l.amount)+" so‘m, "+l.term+" oy · "+(l.purpose||""):"Sug‘urta · "+fmt(l.premium)+" so‘m/yil, "+l.heads+" bosh")),
+        h("div",{class:"meta num"},l.name+" · "+(l.phone||"")+" · "+l.district+" · pasport: "+(l.herdSize||0)+" bosh, Verified: "+(l.verifiedCount||0))),
+      l.status==="new"?h("div",{class:"row"},h("button",{class:"btn sm",type:"button",onclick:()=>setLead(l,"approved")},"Ma’qullash"),h("button",{class:"btn ghost sm",type:"button",onclick:()=>setLead(l,"rejected")},"Rad etish")):h("span",{class:"pill "+(l.status==="approved"?"p-ok":"p-bad")},LEAD_ST[l.status]||l.status))),
+    h("b",{style:"margin-top:8px"},"E’lonlar moderatsiyasi ("+act.length+")"),
+    ...act.slice(0,20).map(l=>h("div",{class:"row"},h("span",{class:"grow"},spName(l.species)+" · "+fmt(l.price)+" so‘m · "+l.sellerName+" · "+l.district),
+      h("button",{class:"btn ghost sm",type:"button",onclick:async()=>{try{await S.db.doc("listings/"+l.id).update({status:"hidden",hiddenAt:Date.now()});toast("E’lon yashirildi")}catch(e){toast(writeErr(e))}}},"Yashirish"))))}
+
+/* ---------- Epizootic signals ---------- */
+function outbreaks(){const since=Date.now()-72*3600e3;const m={};
+  S.requests.filter(r=>r.createdAt>=since).forEach(r=>(r.symptoms||[]).forEach(s=>{const k=r.region+"|"+norm(r.district)+"|"+s;
+    const x=m[k]=m[k]||{region:r.region,district:r.district,symptom:s,farmers:new Set(),contagious:0,count:0};x.farmers.add(r.farmerId);x.count++;if(r.ai&&r.ai.contagious)x.contagious++}));
+  return Object.values(m).filter(x=>x.farmers.size>=3||x.contagious>=2).sort((a,b)=>b.count-a.count)}
+function outbreakBanner(region,district,all){const o=outbreaks().filter(x=>all?x.region===region:(x.region===region&&norm(x.district)===norm(district)));if(!o.length)return null;
+  return h("div",{class:"card",role:"alert",style:"border-color:var(--bad);background:var(--bad-soft)"},h("b",{style:"color:var(--bad)"},"Epizootik ogohlantirish"),
+    ...o.slice(0,4).map(x=>h("div",null,x.district+": 72 soatda "+x.count+" ta “"+x.symptom+"” arizasi ("+x.farmers.size+" xo‘jalik"+(x.contagious?", AI "+x.contagious+" tasini yuqumli deb belgiladi":"")+")")),
+    h("div",{class:"meta"},"Kasal hayvonlarni ajrating, umumiy suv va oxurdan foydalanmang, veterinarga xabar bering."))}
 
 /* ---------- Vet ---------- */
 function viewInbox(){const me=S.me;const v=S.vets.find(x=>x.id===S.uid)||{};
@@ -497,6 +557,7 @@ function viewInbox(){const me=S.me;const v=S.vets.find(x=>x.id===S.uid)||{};
     .sort((a,b)=>(LVL_RANK[a.level]??1)-(LVL_RANK[b.level]??1)||b.createdAt-a.createdAt);
   return[h("div",{class:"row"},h("div",{class:"grow"},h("h1",null,"Yangi arizalar"),h("p",{class:"sub"},(scopeAll?me.region+" viloyati":me.district+" tumani")+" · shoshilinchlari tepada")),onlineToggle(v)),
     h("div",{class:"chips"},h("button",{class:"chip",type:"button","aria-pressed":String(!scopeAll),onclick:()=>{scopeAll=false;render()}},"Mening tumanim"),h("button",{class:"chip",type:"button","aria-pressed":String(scopeAll),onclick:()=>{scopeAll=true;render()}},"Butun viloyat")),
+    outbreakBanner(me.region,me.district,scopeAll),
     v.online===false?h("div",{class:"banner"},"Siz oflayn holatdasiz — chorvadorlar sizni onlayn vetlar ro‘yxatida ko‘rmaydi."):null,
     open.length?h("div",{class:"list"},open.map(r=>reqItem(r,true))):h("div",{class:"empty"},"Hozircha yangi ariza yo‘q. Chorvador ariza yuborishi bilan shu yerda paydo bo‘ladi."),
     h("h2",null,"VETORA Verified tekshiruvlari ("+verifyQueue().length+")"),
@@ -512,21 +573,21 @@ function viewVetWork(){const mine=S.requests.filter(r=>r.vetId===S.uid);const ac
 /* ---------- Pharmacy ---------- */
 function viewOrders(){const mine=S.orders.filter(o=>o.pharmacyId===S.uid);const act=mine.filter(o=>o.status==="reserved"||o.status==="ready");
   const card=o=>h("div",{class:"card"},h("div",{class:"row"},h("b",{class:"grow"},o.farmerName),h("span",{class:"pill "+(o.status==="given"?"p-ok":o.status==="ready"?"p-gold":"p-warn")},ORDER_ST[o.status])),
-    h("div",{class:"meta num"},(o.phone||"")+" · "+timeAgo(o.createdAt)),
+    h("div",{class:"meta num"},(o.phone||"")+" · "+timeAgo(o.createdAt)+" · "+(o.requestId?"retsept bo‘yicha":"do‘kondan")),
     h("table",{class:"tbl"},h("tbody",null,o.items.map(i=>h("tr",null,h("td",null,DRUG[i.drugId].name),h("td",{class:"r num"},i.qty+" × "+fmt(i.price)))),h("tr",null,h("td",null,h("b",null,"Jami")),h("td",{class:"r num"},h("b",null,fmt(o.total)+" so‘m"))))),
     o.status==="reserved"?h("div",{class:"grid2"},h("button",{class:"btn",type:"button",onclick:()=>setOrder(o,"ready")},"Tayyor"),h("button",{class:"btn ghost",type:"button",onclick:()=>setOrder(o,"cancelled")},"Bekor qilish")):
     o.status==="ready"?h("button",{class:"btn block",type:"button",onclick:()=>setOrder(o,"given")},"Berildi (qoldiqdan ayirish)"):null);
-  return[h("h1",null,"Buyurtmalar"),act.length?h("div",{class:"list"},act.map(card)):h("div",{class:"empty"},"Faol buyurtma yo‘q. Chorvador retsept bo‘yicha sizdan dori band qilsa, shu yerda ko‘rinadi."),
+  return[h("h1",null,"Buyurtmalar"),act.length?h("div",{class:"list"},act.map(card)):h("div",{class:"empty"},"Faol buyurtma yo‘q. Chorvador retsept yoki do‘kon orqali sizdan band qilsa, shu yerda ko‘rinadi."),
     mine.length>act.length?h("h2",null,"Tarix"):null,...mine.filter(o=>!act.includes(o)).slice(0,15).map(card)]}
 async function setOrder(o,s){try{
   if(s==="given"){const p=S.pharmacies.find(x=>x.id===S.uid)||{};const stock={...(p.stock||{})};o.items.forEach(i=>{const c=stock[i.drugId]||{q:0,p:i.price};stock[i.drugId]={...c,q:Math.max(0,(+c.q||0)-i.qty)}});await S.db.doc("pharmacies/"+S.uid).update({stock,updatedAt:Date.now()})}
   await S.db.doc("orders/"+o.id).update({status:s,[s+"At"]:Date.now()});toast(ORDER_ST[s])}catch(e){toast(writeErr(e))}}
 function viewStock(){const p=S.pharmacies.find(x=>x.id===S.uid)||{stock:{}};const st=JSON.parse(JSON.stringify(p.stock||{}));
-  const rows=DRUGS.map(d=>{const c=st[d.id]||{q:0,p:0};const q=h("input",{type:"number",min:"0",inputmode:"numeric",value:String(c.q||0),"aria-label":d.name+" soni",oninput:e=>{st[d.id]={...(st[d.id]||{p:0}),q:Math.max(0,+e.target.value||0)}}});
+  let lastKind="";const rows=DRUGS.flatMap(d=>{const head=d.kind!==lastKind?(lastKind=d.kind,h("tr",null,h("td",{colspan:"3",style:"padding-top:16px"},h("b",{style:"color:var(--brand)"},KIND_NAME[d.kind])))):null;const c=st[d.id]||{q:0,p:0};const q=h("input",{type:"number",min:"0",inputmode:"numeric",value:String(c.q||0),"aria-label":d.name+" soni",oninput:e=>{st[d.id]={...(st[d.id]||{p:0}),q:Math.max(0,+e.target.value||0)}}});
     const pr=h("input",{type:"number",min:"0",step:"500",inputmode:"numeric",value:String(c.p||0),"aria-label":d.name+" narxi",oninput:e=>{st[d.id]={...(st[d.id]||{q:0}),p:Math.max(0,+e.target.value||0)}}});
-    return h("tr",null,h("td",null,h("b",null,d.name),h("div",{class:"meta"},d.form)),h("td",{style:"width:72px"},q),h("td",{style:"width:104px"},pr))});
-  return[h("div",null,h("h1",null,"Dori qoldig‘i"),h("p",{class:"sub"},"Soni va narxini kiriting — chorvadorlar retsept bo‘yicha darhol ko‘radi")),
-    h("div",{class:"card",style:"overflow-x:auto"},h("table",{class:"tbl"},h("tbody",null,h("tr",{class:"meta"},h("td",null,"Dori"),h("td",null,"Soni"),h("td",null,"Narx, so‘m")),rows))),
+    return[head,h("tr",null,h("td",null,h("b",null,d.name),h("div",{class:"meta"},d.form)),h("td",{style:"width:72px"},q),h("td",{style:"width:104px"},pr))].filter(Boolean)});
+  return[h("div",null,h("h1",null,"Qoldiq: dori, ozuqa, genetika"),h("p",{class:"sub"},"Soni va narxini kiriting — chorvadorlar retsept va do‘kon orqali darhol ko‘radi")),
+    h("div",{class:"card",style:"overflow-x:auto"},h("table",{class:"tbl"},h("tbody",null,h("tr",{class:"meta"},h("td",null,"Mahsulot"),h("td",null,"Soni"),h("td",null,"Narx, so‘m")),rows))),
     h("button",{class:"btn block",type:"button",onclick:async()=>{for(const k in st)if(!st[k].q&&!st[k].p)delete st[k];try{await S.db.doc("pharmacies/"+S.uid).update({stock:st,updatedAt:Date.now()});toast("Qoldiq yangilandi")}catch(e){toast(writeErr(e))}}},"Qoldiqni saqlash")]}
 
 /* ---------- Profile (vet, pharmacy) ---------- */
@@ -540,14 +601,17 @@ function viewProfile(){const f=profileForm(S.me.role,S.me);
     h("button",{class:"btn block",type:"button",onclick:()=>{const d=f.read();if(d)saveProfile(S.me.role,d)}},"Saqlash")]}
 
 /* ---------- Stats (investor view) ---------- */
-function viewStats(){const R=S.requests,O=S.orders;
+function viewStats(){const base=viewStatsBase();const ob=outbreaks();
+  return[...base,h("div",{class:"card"},h("h2",null,"Epizootik signallar (72 soat)"),ob.length?ob.slice(0,6).map(x=>h("div",{class:"row"},h("span",{class:"grow"},x.region+", "+x.district+" — “"+x.symptom+"”"),h("span",{class:"pill p-bad"},x.count+" ariza"))):h("div",{class:"meta"},"Signal yo‘q: bir tumanda 3 va undan ortiq xo‘jalikdan bir xil alomat kelsa, shu yerda chiqadi.")),
+    S.isOwner?adminPanel():null]}
+function viewStatsBase(){const R=S.requests,O=S.orders;
   const acc=R.filter(r=>r.acceptedAt).map(r=>(r.acceptedAt-r.createdAt)/60000);
   const arr=R.filter(r=>r.arrivedAt&&r.acceptedAt).map(r=>(r.arrivedAt-r.createdAt)/60000);
   const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
-  const gmv=O.filter(o=>o.status!=="cancelled").reduce((a,o)=>a+o.total,0);
+  const okO=O.filter(o=>o.status!=="cancelled");const gmv=okO.reduce((a,o)=>a+o.total,0);const ordRev=okO.reduce((a,o)=>a+orderCommission(o),0);
   const sold=S.listings.filter(l=>l.status==="sold");const tradeGmv=sold.reduce((a,l)=>a+(l.soldPrice||0),0);
   const verified=S.listings.filter(l=>l.verify&&l.verify.status==="verified").length;
-  const rev=gmv*COMMISSION+tradeGmv*TRADE_TAKE+verified*VERIFY_FEE*(1-VET_SHARE);
+  const rev=ordRev+tradeGmv*TRADE_TAKE+verified*VERIFY_FEE*(1-VET_SHARE);
   const leads=S.allLeads;
   const byLvl=["urgent","today","watch"].map(l=>[LEVEL[l][0],R.filter(r=>r.level===l).length]);
   const byDist={};R.forEach(r=>{byDist[r.district]=(byDist[r.district]||0)+1});const top=Object.entries(byDist).sort((a,b)=>b[1]-a[1]).slice(0,5);const mx=Math.max(1,...top.map(t=>t[1]));
@@ -557,10 +621,10 @@ function viewStats(){const R=S.requests,O=S.orders;
     h("div",{class:"kpis"},[["Arizalar",R.length],["Yakunlangan",R.filter(r=>r.status==="done").length],
       ["Qabul qilish, daq",avg(acc)??"—"],["Yetib kelish, daq",avg(arr)??"—"],
       ["Veterinarlar (onlayn)",S.vets.length+" ("+S.vets.filter(v=>v.online!==false).length+")"],["Dorixonalar",S.pharmacies.length],
-      ["Dori aylanmasi (GMV), so‘m",fmt(gmv)],["Dori komissiyasi 10 %",fmt(gmv*COMMISSION)],
+      ["Dori va ozuqa aylanmasi, so‘m",fmt(gmv)],["Do‘kon komissiyasi (10 % / 4 %)",fmt(ordRev)],
       ["Faol e’lonlar (Verified)",S.listings.filter(l=>l.status==="active").length+" ("+verified+")"],["Chorva savdosi (GMV), so‘m",fmt(tradeGmv)],
       ["Kredit arizalari, so‘m",leads?fmt(leads.filter(l=>l.type==="credit").reduce((a,l)=>a+(l.amount||0),0)):"faqat egaga"],["Sug‘urta arizalari",leads?leads.filter(l=>l.type==="insurance").length:"faqat egaga"]].map(([l,v])=>h("div",{class:"kpi"},h("b",null,String(v)),h("span",null,l)))),
-    h("div",{class:"card",style:"background:var(--brand);color:var(--on-brand);border:0"},h("span",{style:"font-size:13px;opacity:.85"},"Platforma daromadi (dori 10 % + savdo 2,5 % + Verified 40 %)"),h("b",{class:"num",style:"font-size:30px"},fmt(rev)+" so‘m")),
+    h("div",{class:"card",style:"background:var(--brand);color:var(--on-brand);border:0"},h("span",{style:"font-size:13px;opacity:.85"},"Platforma daromadi (dori 10 %, ozuqa 4 %, savdo 2,5 %, Verified 40 %)"),h("b",{class:"num",style:"font-size:30px"},fmt(rev)+" so‘m")),
     h("div",{class:"card"},h("h2",null,"AI triaj taqsimoti"),...bars(byLvl.filter(x=>x[1]),Math.max(1,...byLvl.map(x=>x[1])))),
     h("div",{class:"card"},h("h2",null,"Epizootik signal: eng ko‘p alomatlar"),...bars(sy,ms)),
     h("div",{class:"card"},h("h2",null,"Tumanlar bo‘yicha arizalar"),...bars(top,mx))]}
