@@ -4,12 +4,7 @@ O‘zbekiston chorvachiligi uchun raqamli platforma: chorvador, veterinar va vet
 
 ## Tarkib
 
-| Papka | Nima bor |
-|---|---|
-| `mvp/` | Ishlaydigan MVP — bitta HTML fayl (mobil veb-ilova) |
-| `raqobat-tahlili/` | Analoglar bilan solishtiruv sahifasi |
-| `taqdimot/` | Investorlar uchun taqdimot (PPTX va PDF, 2-versiya) |
-| `scripts/build_deck.py` | Taqdimotni qayta yig‘uvchi skript (`python-pptx`) |
+`index.html` — butun MVP bitta faylda (mobil veb-ilova: HTML, CSS va JavaScript).
 
 ## MVP imkoniyatlari
 
@@ -20,17 +15,8 @@ O‘zbekiston chorvachiligi uchun raqamli platforma: chorvador, veterinar va vet
 
 ## Ishga tushirish
 
-`mvp/index.html` Claude artefakti sifatida yozilgan: umumiy ma’lumotlar bazasi, AI triaj va ovozli kiritish shu muhitda ishlaydi. Oddiy brauzerda ochilsa, ilova **namuna rejimida** ishlaydi — barcha bo‘limlarni sinash mumkin, ma’lumotlar faqat shu oynada saqlanadi.
-
-Taqdimotni qayta yig‘ish:
-
-```bash
-pip install python-pptx
-python scripts/build_deck.py taqdimot/VETORA_investor_taqdimot_v2.pptx
-```
+`index.html` Claude artefakti sifatida yozilgan: umumiy ma’lumotlar bazasi, AI triaj va ovozli kiritish shu muhitda ishlaydi. Oddiy brauzerda ochilsa, ilova **namuna rejimida** ishlaydi — barcha bo‘limlarni sinash mumkin, ma’lumotlar faqat shu oynada saqlanadi.
 
 ## Keyingi bosqich
 
 Doimiy backend (masalan, Supabase), SMS orqali kirish, Click/Payme va xavfsiz to‘lov (escrow), Play Market va App Store’da chop etish, Smart Fermer bilan integratsiya.
-
-> Taqdimotdagi moliyaviy prognoz va bozor hajmlari — jamoa farazlari; pilot natijalari bo‘yicha qayta hisoblanadi.
