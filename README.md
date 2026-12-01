@@ -1,4 +1,4 @@
-# VetMind (VETORA)
+# VetMind
 
 O‘zbekiston chorvachiligi uchun raqamli platforma: chorvador, veterinar va veterinariya dorixonasini bitta ilovada bog‘laydi. Asosiy zanjir: **sog‘liq → ishonch → savdo → moliya**.
 

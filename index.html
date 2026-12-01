@@ -1,4 +1,4 @@
-<title>VETORA</title>
+<title>VetMind</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap">
@@ -110,7 +110,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 
 <div class="shell">
   <header class="top">
-    <div class="brand">VETORA<small id="roleLabel">Chorva salomatligi platformasi</small></div>
+    <div class="brand">VetMind<small id="roleLabel">Chorva salomatligi platformasi</small></div>
     <div class="sp"></div>
     <button class="chip-role" id="statsBtn" type="button" hidden aria-label="Ko‘rsatkichlar">Ko‘rsatkichlar</button>
     <button class="chip-role" id="switchRole" type="button" hidden>Rol</button>
@@ -225,12 +225,16 @@ function SupaDB(sb){
     doc:id=>docRef(cp+"/"+(id||crypto.randomUUID())),
     async add(d){const r=q.doc();await r.set(d);return r}};return q}
   return{doc:docRef,collection:colRef}}
-const SUPABASE_JS="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
+const SUPABASE_JS="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
+let CFG=null;
+async function loadConfig(){if(CFG!==null)return CFG;
+  if(!/^https?:$/.test(location.protocol)||/claude/i.test(location.hostname)){CFG=false;return CFG}
+  try{const r=await fetch("/api/config",{cache:"no-store"});CFG=r.ok?await r.json():false}catch{CFG=false}
+  S.aiEnabled=!!(CFG&&CFG.aiEnabled);rerenderStatic();return CFG}
 async function connectSupabase(){
-  if(!/^https?:$/.test(location.protocol)||/claude/i.test(location.hostname))return null;
-  let cfg;try{const r=await fetch("/api/config",{cache:"no-store"});if(!r.ok)return null;cfg=await r.json()}catch{return null}
-  if(!cfg.supabaseUrl||!cfg.supabaseKey)return null;
+  const cfg=await loadConfig();
+  if(!cfg||!cfg.supabaseUrl||!cfg.supabaseKey)return null;
   try{await loadScript(SUPABASE_JS)}catch{toast("Supabase kutubxonasi yuklanmadi");return null}
   const sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
   let {data:{session}}=await sb.auth.getSession();
@@ -266,7 +270,7 @@ function subscribe(){
   const done=()=>{clearTimeout(timer);S.loaded=true};
   const onErr=e=>{done();toast("Ma’lumotni yuklab bo‘lmadi: "+(e&&e.message||"xato"));render()};
   const list=snap=>snap.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()}));
-  db.doc("data/users/"+S.uid+"/profile").onSnapshot(s=>{S.me=s.exists?s.data():null;if(S.me&&S.me.role)S.role=S.me.role;done();render()},onErr);
+  db.doc("data/users/"+S.uid+"/profile").onSnapshot(s=>{S.me=s.exists?s.data():null;if(S.me&&S.me.role)S.role=S.me.role;done();render();refreshRemoteSoon()},onErr);
   db.collection("requests").orderBy("createdAt","desc").limit(300).onSnapshot(s=>{S.requests=list(s);liveRender()},onErr);
   db.collection("vets").onSnapshot(s=>{S.vets=list(s);liveRender()},onErr);
   db.collection("pharmacies").onSnapshot(s=>{S.pharmacies=list(s);liveRender()},onErr);
@@ -299,14 +303,14 @@ function render(){
   const views={market:viewMarket,fin:viewFin,new:viewNew,myreq:viewMyReq,herd:viewHerd,shop:viewShop,stats:viewStats,inbox:viewInbox,requests:viewVetWork,profile:viewProfile,orders:viewOrders,stock:viewStock};
   v.append(...[].concat(views[S.tab]()).filter(x=>x!=null&&x!==false));
 }
-document.getElementById("statsBtn").addEventListener("click",()=>{S.tab="stats";closeSheet();render();window.scrollTo(0,0)});
+document.getElementById("statsBtn").addEventListener("click",()=>{S.tab="stats";refreshRemoteSoon();closeSheet();render();window.scrollTo(0,0)});
 function tabBadge(k){const me=S.me,u=S.uid;
   if(me.role==="farmer"){if(k==="myreq")return S.requests.filter(r=>r.farmerId===u&&r.status!=="done").length;if(k==="market")return S.offers.filter(o=>o.sellerId===u&&o.status==="pending").length;if(k==="shop")return cartCount()}
   if(me.role==="vet"){if(k==="inbox")return S.requests.filter(r=>r.status==="new"&&r.region===me.region&&norm(r.district)===norm(me.district)).length+verifyQueue().length;if(k==="requests")return S.requests.filter(r=>r.vetId===u&&r.status!=="done").length}
   if(me.role==="pharmacy"&&k==="orders")return S.orders.filter(o=>o.pharmacyId===u&&o.status==="reserved").length;
   return 0}
 function renderTabs(){if(!S.me)return;const tin=document.getElementById("tabsIn");
-  tin.replaceChildren(...TABS[S.me.role].map(([k,l,i])=>{const n=tabBadge(k);return h("button",{class:"tab",type:"button","aria-current":S.tab===k?"page":null,"aria-label":l+(n?", "+n+" ta yangi":""),onclick:()=>{S.tab=k;render();window.scrollTo(0,0)}},
+  tin.replaceChildren(...TABS[S.me.role].map(([k,l,i])=>{const n=tabBadge(k);return h("button",{class:"tab",type:"button","aria-current":S.tab===k?"page":null,"aria-label":l+(n?", "+n+" ta yangi":""),onclick:()=>{S.tab=k;if(k==="stats")refreshRemoteSoon();render();window.scrollTo(0,0)}},
     h("span",{class:"tab-ic"},ic(i),n?h("span",{class:"badge num"},n>99?"99+":String(n)):null),l)}))}
 document.getElementById("switchRole").addEventListener("click",()=>{S.prevMe=S.me;S.me=null;S.tab=null;closeSheet();render()});
 
@@ -352,6 +356,8 @@ async function saveProfile(role,d){
 }
 const writeErr=e=>e&&(e.code==="not_granted"||e.code==="invalid_argument")?"Yozishga ruxsat yo‘q: artefakt egasidan “Contributor” huquqini so‘rang":"Saqlanmadi: "+(e&&e.message||"xato");
 
+// Resolves true once cond() holds (the store may deliver a new document a moment after it is written), false after the timeout.
+function waitFor(cond,ms=4000){return new Promise(res=>{const t0=Date.now();const tick=()=>{if(cond())return res(true);if(Date.now()-t0>ms)return res(false);setTimeout(tick,100)};tick()})}
 /* ---------- Farmer: new request ---------- */
 let draft={animal:"sigir",count:1,symptoms:[],note:"",ai:null,photo:null};
 function viewNew(){
@@ -372,7 +378,8 @@ function viewNew(){
     try{const r={farmerId:S.uid,farmerName:me.name,phone:me.phone,region:me.region,district:me.district,animal:draft.animal,count:draft.count,
         symptoms:draft.symptoms,note:draft.note.trim(),ai:draft.ai,level:draft.ai?draft.ai.level:null,status:"new",createdAt:Date.now(),history:[{s:"new",t:Date.now()}]};
       const ref=await S.db.collection("requests").add(r);
-      draft={animal:"sigir",count:1,symptoms:[],note:"",ai:null,photo:null};S.tab="myreq";render();toast("Ariza tumaningizdagi veterinarlarga yuborildi");openRequest(ref.id);
+      draft={animal:"sigir",count:1,symptoms:[],note:"",ai:null,photo:null};S.tab="myreq";render();toast("Ariza tumaningizdagi veterinarlarga yuborildi");
+      waitFor(()=>S.requests.some(r=>r.id===ref.id)).then(ok=>{if(ok&&S.tab==="myreq")openRequest(ref.id)});
     }catch(e){toast(writeErr(e));send.disabled=false}}},"Arizani yuborish");
   const vetsHere=S.vets.filter(v=>norm(v.district)===norm(me.district)&&v.online).length;
   return[outbreakBanner(me.region,me.district),h("div",null,h("h1",null,"Yangi ariza"),h("p",{class:"sub"},me.district+" tumani · hozir "+vetsHere+" ta veterinar onlayn")),
@@ -390,7 +397,7 @@ function wireMic(btn,ta){const d=S.dict;MIC.btn=btn;MIC.ta=ta;
 // Outside Claude, AI triage goes through this site's own server function (/api/triage),
 // which holds the OpenAI key. No key ever lives in this file.
 const AI_PROXY=/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname)?"/api/triage":null;
-const aiAvailable=()=>!!(S.sample||AI_PROXY);
+const aiAvailable=()=>!!(S.sample||(AI_PROXY&&S.aiEnabled));
 async function imageToDataUrl(file,max=1024){const bmp=await createImageBitmap(file);const s=Math.min(1,max/Math.max(bmp.width,bmp.height));
   const c=document.createElement("canvas");c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return c.toDataURL("image/jpeg",0.8)}
 async function triageViaProxy(){
@@ -626,7 +633,7 @@ function viewInbox(){const me=S.me;const v=S.vets.find(x=>x.id===S.uid)||{};
     outbreakBanner(me.region,me.district,scopeAll),
     v.online===false?h("div",{class:"banner"},"Siz oflayn holatdasiz — chorvadorlar sizni onlayn vetlar ro‘yxatida ko‘rmaydi."):null,
     open.length?h("div",{class:"list"},open.map(r=>reqItem(r,true))):h("div",{class:"empty"},"Hozircha yangi ariza yo‘q. Chorvador ariza yuborishi bilan shu yerda paydo bo‘ladi."),
-    h("h2",null,"VETORA Verified tekshiruvlari ("+verifyQueue().length+")"),
+    h("h2",null,"VetMind Verified tekshiruvlari ("+verifyQueue().length+")"),
     verifyQueue().length?h("div",{class:"list"},verifyQueue().map(l=>h("button",{class:"item stripe-today",type:"button",onclick:()=>openVerify(l)},
       h("div",{class:"row"},h("span",{class:"t grow"},spName(l.species)+(l.breed?" · "+l.breed:"")),h("span",{class:"pill p-gold"},"+"+fmt(VERIFY_FEE*VET_SHARE)+" so‘m")),
       h("div",{class:"meta"},l.sellerName+" · "+l.district+" · "+timeAgo(l.verify.at||l.createdAt))))):h("div",{class:"empty"},"Tekshiruv so‘rovi yo‘q. Chorvador bozorga e’lon berib, tekshiruv so‘rasa shu yerda chiqadi.")]}
@@ -705,12 +712,12 @@ function viewStatsBase(){
     h("div",{class:"card"},h("h2",null,"Epizootik signal: eng ko‘p alomatlar"),...bars(sy,ms)),
     h("div",{class:"card"},h("h2",null,"Tumanlar bo‘yicha arizalar"),...bars(top,mx))]}
 
-/* ---------- Chorva bozori + VETORA Verified ---------- */
+/* ---------- Chorva bozori + VetMind Verified ---------- */
 const VERIFY_FEE=25000, VET_SHARE=0.6, TRADE_TAKE=0.025;
 const DEFAULT_VALUE={sigir:12000000,qoy:2000000,echki:1500000,ot:15000000,parranda:60000,boshqa:1000000};
 const spName=k=>(ANIMALS.find(a=>a[0]===k)||[,k])[1];
 let mkFilter="all",mkVerifiedOnly=false;
-function verifyPill(v){const st=v&&v.status;return st==="verified"?h("span",{class:"pill p-ok"},"✓ VETORA Verified"):st==="requested"?h("span",{class:"pill p-warn"},"Tekshiruv kutilmoqda"):st==="rejected"?h("span",{class:"pill p-bad"},"Tekshiruvdan o‘tmadi"):null}
+function verifyPill(v){const st=v&&v.status;return st==="verified"?h("span",{class:"pill p-ok"},"✓ VetMind Verified"):st==="requested"?h("span",{class:"pill p-warn"},"Tekshiruv kutilmoqda"):st==="rejected"?h("span",{class:"pill p-bad"},"Tekshiruvdan o‘tmadi"):null}
 function listingItem(l){const offers=S.offers.filter(o=>o.listingId===l.id&&o.status==="pending").length;
   return h("button",{class:"item"+(l.verify&&l.verify.status==="verified"?" stripe-watch":""),type:"button",onclick:()=>openListing(l.id)},
     h("div",{class:"row"},h("span",{class:"t grow"},spName(l.species)+(l.breed?" · "+l.breed:"")),h("b",{class:"num"},fmt(l.price)+" so‘m")),
@@ -747,7 +754,7 @@ function openListingForm(){
   sheet("Yangi e’lon",h("div",{class:"card","data-editing":"1"},S.animals.length?fromHerd:null,h("div",{class:"grid2"},h("label",{class:"f"},"Turi",sp),h("label",{class:"f"},"Zoti",breed)),
       h("div",{class:"grid2"},h("label",{class:"f"},"Yoshi (oy)",age),h("label",{class:"f"},"Vazni (kg)",weight)),
       h("div",{class:"grid2"},h("label",{class:"f"},"Bosh soni",count),h("label",{class:"f"},"Narx (bosh uchun), so‘m",price)),h("label",{class:"f"},"Tavsif",desc),
-      h("label",{class:"row",style:"font-size:14px"},reqVerify,h("span",{class:"grow"},"VETORA Verified tekshiruvini so‘rash — "+fmt(VERIFY_FEE)+" so‘m. Tekshirilgan e’lon tepada turadi."))),
+      h("label",{class:"row",style:"font-size:14px"},reqVerify,h("span",{class:"grow"},"VetMind Verified tekshiruvini so‘rash — "+fmt(VERIFY_FEE)+" so‘m. Tekshirilgan e’lon tepada turadi."))),
     h("button",{class:"btn block",type:"button",onclick:async e=>{
       const p=+price.value||0;if(p<=0){toast("Narxni kiriting");return}e.target.disabled=true;const a=S.animals.find(x=>x.id===fromHerd.value);
       try{await S.db.collection("listings").add({sellerId:S.uid,sellerName:S.me.name,phone:S.me.phone,region:S.me.region,district:S.me.district,species:sp.value,breed:breed.value.trim(),
@@ -755,7 +762,7 @@ function openListingForm(){
         passport:a?{tag:a.tag||"",vaccinations:(a.events||[]).filter(x=>x.type==="emlash").length,events:(a.events||[]).length}:null,
         verify:reqVerify.checked?{status:"requested",at:Date.now()}:{status:"none"},status:"active",createdAt:Date.now()});
         closeSheet();S.tab="market";render();toast(reqVerify.checked?"E’lon joylandi. Tumaningizdagi vetlarga tekshiruv so‘rovi ketdi":"E’lon joylandi")}catch(err){toast(writeErr(err));e.target.disabled=false}}},"E’lonni joylash"))}
-function certCard(v){return h("div",{class:"card",style:"border-color:var(--ok)"},h("div",{class:"row"},h("h2",{class:"grow"},"✓ VETORA Verified sertifikati"),h("span",{class:"meta"},dateStr(v.at))),
+function certCard(v){return h("div",{class:"card",style:"border-color:var(--ok)"},h("div",{class:"row"},h("h2",{class:"grow"},"✓ VetMind Verified sertifikati"),h("span",{class:"meta"},dateStr(v.at))),
   h("ul",{style:"margin:0;padding-left:18px"},(v.checks||[]).map(c=>h("li",null,c))),v.weight?h("div",{class:"meta"},"O‘lchangan vazn: "+v.weight+" kg"):null,
   v.note?h("div",{class:"meta"},"Vet izohi: "+v.note):null,h("div",{class:"meta"},"Tekshirgan veterinar: "+(v.vetName||"—")))}
 function openListing(id,refresh){const l=S.listings.find(x=>x.id===id);if(!l){if(!refresh)toast("E’lon topilmadi");return}
@@ -793,7 +800,7 @@ function openVerify(l){S.sheet={kind:"verify",id:l.id};
   const w=h("input",{id:"vf-w",type:"number",min:"0",inputmode:"numeric",placeholder:"kg",value:l.weight?String(l.weight):""});const note=h("textarea",{id:"vf-n",placeholder:"Qisqa xulosa"});
   const save=async status=>{const checks=boxes.filter(b=>b.cb.checked).map(b=>b.c);if(status==="verified"&&checks.length<3){toast("Kamida 3 ta bandni belgilang");return}
     try{await S.db.doc("listings/"+l.id).update({verify:{status,at:Date.now(),vetId:S.uid,vetName:S.me.name,checks,weight:+w.value||null,note:note.value.trim(),fee:VERIFY_FEE}});closeSheet();toast(status==="verified"?"Sertifikat berildi · +"+fmt(VERIFY_FEE*VET_SHARE)+" so‘m":"Rad etildi")}catch(e){toast(writeErr(e))}};
-  sheet("VETORA Verified tekshiruvi",h("div",{class:"card"},h("b",null,spName(l.species)+(l.breed?" · "+l.breed:"")+" · "+fmt(l.price)+" so‘m"),h("div",{class:"meta num"},"Sotuvchi: "+l.sellerName+" · "+(l.phone||"")+" · "+l.district),
+  sheet("VetMind Verified tekshiruvi",h("div",{class:"card"},h("b",null,spName(l.species)+(l.breed?" · "+l.breed:"")+" · "+fmt(l.price)+" so‘m"),h("div",{class:"meta num"},"Sotuvchi: "+l.sellerName+" · "+(l.phone||"")+" · "+l.district),
       l.passport?h("div",{class:"meta"},"Pasport: "+(l.passport.tag?"#"+l.passport.tag+" · ":"")+l.passport.vaccinations+" ta emlash"):null),
     h("div",{class:"card","data-editing":"1"},h("h2",null,"Fermada tekshiring"),...boxes.map(b=>b.el),h("label",{class:"f"},"O‘lchangan vazn",w),h("label",{class:"f"},"Xulosa",note),
       h("div",{class:"meta"},"Sizning ulushingiz: "+fmt(VERIFY_FEE*VET_SHARE)+" so‘m")),
@@ -824,11 +831,11 @@ function viewFin(){
   const calcCr=()=>{const m=annuity(+amt.value||0,0.24,+term.value);crOut.replaceChildren(h("div",{class:"kpi"},h("b",{class:"num"},fmt(m)),h("span",null,"Oylik to‘lov (taxminan)")),h("div",{class:"kpi"},h("b",{class:"num"},fmt(m*(+term.value)-(+amt.value||0))),h("span",null,"Jami foiz")));return m};
   [amt,term].forEach(e=>e.addEventListener("input",calcCr));calcCr();
   const send=async(type,data)=>{try{await S.db.doc("leads/"+S.uid).set({type,...data,name:S.me.name,phone:S.me.phone,region:S.me.region,district:S.me.district,herdSize:S.animals.length,verifiedCount:myVerified,status:"new",createdAt:Date.now()});toast("Ariza hamkor tashkilotga yuborildi")}catch(e){toast(writeErr(e))}};
-  return[h("div",null,h("h1",null,"Moliya"),h("p",{class:"sub"},"Hamkor bank va sug‘urta kompaniyalari orqali. VETORA agent sifatida ishlaydi.")),
+  return[h("div",null,h("h1",null,"Moliya"),h("p",{class:"sub"},"Hamkor bank va sug‘urta kompaniyalari orqali. VetMind agent sifatida ishlaydi.")),
     lead?h("div",{class:"banner"},(lead.type==="credit"?"Kredit arizasi: "+fmt(lead.amount)+" so‘m, "+lead.term+" oy":"Sug‘urta arizasi: "+fmt(lead.premium)+" so‘m/yil")+" · holati: "+({new:"ko‘rib chiqilmoqda",approved:"ma’qullandi",rejected:"rad etildi"}[lead.status]||lead.status)):null,
     h("div",{class:"card","data-editing":"1"},h("h2",null,"Chorva sug‘urtasi"),h("p",{class:"sub"},"Kasallik, baxtsiz hodisa va o‘g‘irlikdan. Vet tekshirgan poda — 20 % arzon."),
       h("div",{class:"grid2"},h("label",{class:"f"},"Turi",sp),h("label",{class:"f"},"Bosh soni",heads)),h("label",{class:"f"},"Bir bosh qiymati, so‘m",val),
-      h("label",{class:"row",style:"font-size:14px"},ver,h("span",{class:"grow"},"Podam VETORA Verified ("+myVerified+" ta tasdiqlangan e’lon)")),out,
+      h("label",{class:"row",style:"font-size:14px"},ver,h("span",{class:"grow"},"Podam VetMind Verified ("+myVerified+" ta tasdiqlangan e’lon)")),out,
       h("button",{class:"btn block",type:"button",onclick:()=>{const r=calcIns();send("insurance",{species:sp.value,heads:+heads.value,value:+val.value,sum:r.total,premium:Math.round(r.prem),verified:ver.checked})}},"Polis uchun ariza")),
     h("div",{class:"card","data-editing":"1"},h("h2",null,"Chorvachilik krediti"),h("p",{class:"sub"},"Raqamli pasport va Verified hayvonlar garov sifatida hisobga olinadi."),
       h("label",{class:"f"},"Summa, so‘m",amt),h("div",{class:"grid2"},h("label",{class:"f"},"Maqsad",purpose),h("label",{class:"f"},"Muddat",term)),crOut,
