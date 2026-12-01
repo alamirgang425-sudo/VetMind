@@ -49,6 +49,24 @@ vercel env add OPENAI_API_KEY production
 
 Claude artefakti ichida AI triaj Claude orqali ishlaydi va kalit talab qilmaydi.
 
+## Supabase: doimiy baza
+
+Sxema va xavfsizlik qoidalari `supabase/migrations/0001_init.sql` faylida. Har bir foydalanuvchi faqat o‘ziga ruxsat etilgan ma’lumotni ko‘radi va o‘zgartiradi — bu bazaning o‘zida (row-level security) tekshiriladi.
+
+1. Supabase’da yangi loyiha oching va *SQL Editor*da `0001_init.sql` ni bajaring (yoki `supabase db push`).
+2. *Authentication → Sign In / Providers* → **Allow anonymous sign-ins** ni yoqing. Har bir qurilma avtomatik akkaunt oladi; keyin uni telefon raqami bilan bog‘lash mumkin.
+3. *Project Settings → API*dan **Project URL** va **Publishable key**ni oling.
+4. Vercel → *Settings → Environment Variables*: `SUPABASE_URL` va `SUPABASE_PUBLISHABLE_KEY` → *Redeploy*.
+5. Admin bo‘lish: saytni oching, *Ko‘rsatkichlar* sahifasi oxiridagi **Foydalanuvchi ID**ni nusxalang va SQL Editor’da bajaring:
+
+```sql
+insert into public.admins (user_id) values ('SIZNING-ID');
+```
+
+Publishable kalit ochiq bo‘lishi uchun mo‘ljallangan — ma’lumotlarni RLS himoya qiladi. `service_role` / secret kalitni hech qachon saytga yoki GitHub’ga qo‘ymang.
+
+Ilova o‘zi qaysi bazaga ulanishini tanlaydi: Claude ichida — Claude bazasi, Supabase sozlangan saytda — Supabase, aks holda namuna rejimi.
+
 ## Keyingi bosqich
 
-Doimiy backend (masalan, Supabase), SMS orqali kirish, Click/Payme va xavfsiz to‘lov (escrow), Play Market va App Store’da chop etish, Smart Fermer bilan integratsiya.
+Telefon raqami orqali kirish (SMS), Click/Payme va xavfsiz to‘lov (escrow), Play Market va App Store’da chop etish, Smart Fermer bilan integratsiya.

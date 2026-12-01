@@ -196,8 +196,54 @@ function LocalDB(){const docs=new Map(),subs=new Set();const rid=()=>Math.random
       doc:id=>docRef(cp+"/"+(id||rid())),async add(d){const r=docRef(cp+"/"+rid());await r.set(d);return r}};return q};
   return{doc:docRef,collection:colRef}}
 
+/* ---------- Supabase store (same API subset; row-level security enforced in the database) ---------- */
+function SupaDB(sb){
+  const TBL={requests:1,orders:1,listings:1,offers:1,vets:1,pharmacies:1,leads:1};
+  const parse=path=>{const s=path.split("/");
+    if(s[0]==="data"&&s[1]==="users"){if(s.length===4&&s[3]==="profile")return{table:"profiles",id:s[2]};
+      if(s.length===5&&s[4]==="animals")return{table:"animals",owner:s[2]};if(s.length===6&&s[4]==="animals")return{table:"animals",owner:s[2],id:s[5]}}
+    if(TBL[s[0]])return s.length===2?{table:s[0],id:s[1]}:{table:s[0]};
+    throw new TypeError("Noma’lum yo‘l: "+path)};
+  const dsnap=(id,d)=>({id,exists:!!d,data:()=>d?structuredClone(d):undefined});
+  const wrap=e=>({code:e&&(e.code==="42501"||/row-level security|permission|not permitted/i.test(e.message||""))?"not_granted":"unavailable",message:(e&&e.message)||"xato"});
+  const debounce=(f,ms=250)=>{let tm;return()=>{clearTimeout(tm);tm=setTimeout(f,ms)}};
+  const watch=(table,filter,cb)=>{const c=sb.channel("vm-"+table+"-"+Math.random().toString(36).slice(2)).on("postgres_changes",{event:"*",schema:"public",table,...(filter?{filter}:{})},cb).subscribe();return()=>sb.removeChannel(c)};
+  function docRef(path){const p=parse(path);const id=p.id;const ref={id,path,
+    async get(){const {data,error}=await sb.from(p.table).select("data").eq("id",id).maybeSingle();if(error)throw wrap(error);return dsnap(id,data&&data.data)},
+    async set(d){const row={id,data:d};if(p.owner)row.owner_id=p.owner;const {error}=await sb.from(p.table).upsert(row);if(error)throw wrap(error)},
+    async update(d){const {error}=await sb.rpc("doc_merge",{p_table:p.table,p_id:id,p_patch:d});if(error)throw wrap(error)},
+    async delete(){const {error}=await sb.from(p.table).delete().eq("id",id);if(error)throw wrap(error)},
+    onSnapshot(next,err){let alive=true;const load=async()=>{try{const s=await ref.get();if(alive)next(s)}catch(e){if(alive&&err)err(e)}};load();
+      const off=watch(p.table,"id=eq."+id,debounce(load));return()=>{alive=false;off()}},
+    collection:c=>colRef(path+"/"+c)};return ref}
+  function colRef(cp){const p=parse(cp);let ord=null,asc=false,lim=null;const q={path:cp,
+    where(){return q},orderBy(f,dir){ord=f==="createdAt"?"created_at":null;asc=dir==="asc";return q},limit(n){lim=n;return q},
+    async get(){let x=sb.from(p.table).select("id,data");if(p.owner)x=x.eq("owner_id",p.owner);if(ord)x=x.order(ord,{ascending:asc});if(lim)x=x.limit(lim);
+      const {data,error}=await x;if(error)throw wrap(error);const docs=data.map(r=>dsnap(r.id,r.data));return{docs,size:docs.length,empty:!docs.length}},
+    onSnapshot(next,err){let alive=true;const load=async()=>{try{const s=await q.get();if(alive)next(s)}catch(e){if(alive&&err)err(e)}};load();
+      const off=watch(p.table,p.owner?"owner_id=eq."+p.owner:null,debounce(load));return()=>{alive=false;off()}},
+    doc:id=>docRef(cp+"/"+(id||crypto.randomUUID())),
+    async add(d){const r=q.doc();await r.set(d);return r}};return q}
+  return{doc:docRef,collection:colRef}}
+const SUPABASE_JS="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
+async function connectSupabase(){
+  if(!/^https?:$/.test(location.protocol)||/claude/i.test(location.hostname))return null;
+  let cfg;try{const r=await fetch("/api/config",{cache:"no-store"});if(!r.ok)return null;cfg=await r.json()}catch{return null}
+  if(!cfg.supabaseUrl||!cfg.supabaseKey)return null;
+  try{await loadScript(SUPABASE_JS)}catch{toast("Supabase kutubxonasi yuklanmadi");return null}
+  const sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
+  let {data:{session}}=await sb.auth.getSession();
+  if(!session){const {data,error}=await sb.auth.signInAnonymously();if(error){toast("Supabase’ga kirib bo‘lmadi: anonim kirishni yoqing");console.error(error);return null}session=data.session}
+  return{sb,uid:session.user.id}}
+async function refreshRemote(){if(S.backend!=="supabase")return;
+  const [a,b]=await Promise.all([S.sb.rpc("platform_stats"),S.sb.rpc("outbreak_signals")]);
+  if(!a.error)S.remoteStats=a.data;if(!b.error)S.remoteOutbreaks=(b.data||[]).map(x=>({region:x.region,district:x.district,symptom:x.symptom,farmers:x.farmers,contagious:x.contagious,count:x.cnt}));
+  if(S.me&&(S.tab==="stats"||S.tab==="inbox"))render()}
+let remoteTimer=null;const refreshRemoteSoon=()=>{clearTimeout(remoteTimer);remoteTimer=setTimeout(()=>refreshRemote().catch(()=>{}),800)};
+
 /* ---------- App state ---------- */
-const S={db:null,shared:false,uid:null,role:ls.get("vetora.role"),tab:null,me:null,
+const S={db:null,shared:false,backend:"local",sb:null,remoteStats:null,remoteOutbreaks:[],uid:null,role:ls.get("vetora.role"),tab:null,me:null,
   requests:[],vets:[],pharmacies:[],orders:[],animals:[],listings:[],offers:[],myLead:null,allLeads:null,user:null,sample:null,dict:null,loaded:false,sheet:null};
 const isLive=()=>["requests","stats","myreq","inbox","orders","search","market"].includes(S.tab);
 
@@ -210,7 +256,8 @@ async function boot(){
     claude.use("sample").then(s=>{S.sample=s;rerenderStatic()});
     claude.use("dictation").then(d=>{if(!d)return;S.dict=d;d.onPartial(({text})=>{const m=MIC;if(m.ta&&m.btn.dataset.on==="true")m.ta.value=(m.base+" "+text).trim()});d.onFinal(({text})=>{const m=MIC;if(!m.ta)return;m.base=(m.base+" "+text).trim();m.ta.value=m.base;draft.note=m.base;draft.ai=null});d.onState(({state})=>{if(MIC.btn)MIC.btn.dataset.on=String(state==="listening"||state==="starting")});rerenderStatic()});
   }
-  if(db&&user){const id=await user.id(); if(id){S.db=db;S.uid=id;S.shared=true;S.user=user}}
+  if(db&&user){const id=await user.id(); if(id){S.db=db;S.uid=id;S.shared=true;S.user=user;S.backend="claude"}}
+  if(!S.shared){const c=await connectSupabase();if(c){S.sb=c.sb;S.db=SupaDB(c.sb);S.uid=c.uid;S.shared=true;S.backend="supabase"}}
   if(!S.shared){S.db=LocalDB();S.uid=ls.get("vetora.localId")||("local-"+Math.random().toString(36).slice(2,10));ls.set("vetora.localId",S.uid)}
   subscribe();
 }
@@ -227,10 +274,10 @@ function subscribe(){
   db.collection("listings").orderBy("createdAt","desc").limit(300).onSnapshot(s=>{S.listings=list(s);liveRender()},onErr);
   db.collection("offers").orderBy("createdAt","desc").limit(500).onSnapshot(s=>{S.offers=list(s);liveRender()},onErr);
   db.doc("leads/"+S.uid).onSnapshot(s=>{S.myLead=s.exists?s.data():null;if(S.tab==="fin"&&!document.activeElement?.closest?.("[data-editing]"))render()},()=>{});
-  (S.user?S.user.isOwner():Promise.resolve(true)).then(own=>{S.isOwner=!!own;if(own)db.collection("leads").onSnapshot(s=>{S.allLeads=list(s);if(S.tab==="stats")render()},()=>{})}).catch(()=>{});
+  (S.backend==="supabase"?S.sb.rpc("is_admin").then(r=>!!r.data):S.user?S.user.isOwner():Promise.resolve(true)).then(own=>{S.isOwner=!!own;if(own)db.collection("leads").onSnapshot(s=>{S.allLeads=list(s);if(S.tab==="stats")render()},()=>{})}).catch(()=>{});
   db.doc("data/users/"+S.uid+"/profile").collection("animals").onSnapshot(s=>{S.animals=list(s);if(S.tab==="herd")render();if(S.sheet&&S.sheet.kind==="animal")openAnimal(S.sheet.id)},onErr);
 }
-function liveRender(){ if(!S.me)return; if(isLive())render(); else renderTabs(); if(S.sheet&&S.sheet.kind==="req")openRequest(S.sheet.id,true); if(S.sheet&&S.sheet.kind==="listing")openListing(S.sheet.id,true) }
+function liveRender(){ if(!S.me)return; refreshRemoteSoon(); if(isLive())render(); else renderTabs(); if(S.sheet&&S.sheet.kind==="req")openRequest(S.sheet.id,true); if(S.sheet&&S.sheet.kind==="listing")openListing(S.sheet.id,true) }
 function rerenderStatic(){ if(S.tab==="new")render() }
 
 /* ---------- Shell ---------- */
@@ -248,7 +295,7 @@ function render(){
   document.getElementById("roleLabel").textContent=ROLE_NAME[S.me.role]+" · "+(S.me.district||S.me.region||"");
   sw.hidden=false;tabsEl.hidden=false;document.getElementById("statsBtn").hidden=S.me.role!=="farmer";
   renderTabs();
-  if(!S.shared)v.append(h("div",{class:"banner"},"Namuna rejimi: ilova tizimga kirmagan holda ochilgan, ma’lumotlar faqat shu oynada turadi. Claude’ga kirgan holda oching — ma’lumotlar barcha foydalanuvchilar o‘rtasida real vaqtda almashadi."));
+  if(!S.shared)v.append(h("div",{class:"banner"},"Namuna rejimi: umumiy baza ulanmagan, ma’lumotlar faqat shu oynada turadi. Ilovani Claude ichida yoki Supabase ulangan saytda oching — ma’lumotlar barcha foydalanuvchilar o‘rtasida saqlanadi."));
   const views={market:viewMarket,fin:viewFin,new:viewNew,myreq:viewMyReq,herd:viewHerd,shop:viewShop,stats:viewStats,inbox:viewInbox,requests:viewVetWork,profile:viewProfile,orders:viewOrders,stock:viewStock};
   v.append(...[].concat(views[S.tab]()).filter(x=>x!=null&&x!==false));
 }
@@ -553,13 +600,13 @@ function adminPanel(){const leads=(S.allLeads||[]).slice().sort((a,b)=>b.created
       h("button",{class:"btn ghost sm",type:"button",onclick:async()=>{try{await S.db.doc("listings/"+l.id).update({status:"hidden",hiddenAt:Date.now()});toast("E’lon yashirildi")}catch(e){toast(writeErr(e))}}},"Yashirish"))))}
 
 /* ---------- Epizootic signals ---------- */
-function outbreaks(){const since=Date.now()-72*3600e3;const m={};
+function outbreaks(){if(S.backend==="supabase")return S.remoteOutbreaks||[];const since=Date.now()-72*3600e3;const m={};
   S.requests.filter(r=>r.createdAt>=since).forEach(r=>(r.symptoms||[]).forEach(s=>{const k=r.region+"|"+norm(r.district)+"|"+s;
     const x=m[k]=m[k]||{region:r.region,district:r.district,symptom:s,farmers:new Set(),contagious:0,count:0};x.farmers.add(r.farmerId);x.count++;if(r.ai&&r.ai.contagious)x.contagious++}));
-  return Object.values(m).filter(x=>x.farmers.size>=3||x.contagious>=2).sort((a,b)=>b.count-a.count)}
+  return Object.values(m).map(x=>({...x,farmers:x.farmers.size})).filter(x=>x.farmers>=3||x.contagious>=2).sort((a,b)=>b.count-a.count)}
 function outbreakBanner(region,district,all){const o=outbreaks().filter(x=>all?x.region===region:(x.region===region&&norm(x.district)===norm(district)));if(!o.length)return null;
   return h("div",{class:"card",role:"alert",style:"border-color:var(--bad);background:var(--bad-soft)"},h("b",{style:"color:var(--bad)"},"Epizootik ogohlantirish"),
-    ...o.slice(0,4).map(x=>h("div",null,x.district+": 72 soatda "+x.count+" ta “"+x.symptom+"” arizasi ("+x.farmers.size+" xo‘jalik"+(x.contagious?", AI "+x.contagious+" tasini yuqumli deb belgiladi":"")+")")),
+    ...o.slice(0,4).map(x=>h("div",null,x.district+": 72 soatda "+x.count+" ta “"+x.symptom+"” arizasi ("+x.farmers+" xo‘jalik"+(x.contagious?", AI "+x.contagious+" tasini yuqumli deb belgiladi":"")+")")),
     h("div",{class:"meta"},"Kasal hayvonlarni ajrating, umumiy suv va oxurdan foydalanmang, veterinarga xabar bering."))}
 
 /* ---------- Vet ---------- */
@@ -614,27 +661,37 @@ function viewProfile(){const f=profileForm(S.me.role,S.me);
 /* ---------- Stats (investor view) ---------- */
 function viewStats(){const base=viewStatsBase();const ob=outbreaks();
   return[...base,h("div",{class:"card"},h("h2",null,"Epizootik signallar (72 soat)"),ob.length?ob.slice(0,6).map(x=>h("div",{class:"row"},h("span",{class:"grow"},x.region+", "+x.district+" — “"+x.symptom+"”"),h("span",{class:"pill p-bad"},x.count+" ariza"))):h("div",{class:"meta"},"Signal yo‘q: bir tumanda 3 va undan ortiq xo‘jalikdan bir xil alomat kelsa, shu yerda chiqadi.")),
-    S.isOwner?adminPanel():null]}
-function viewStatsBase(){const R=S.requests,O=S.orders;
-  const acc=R.filter(r=>r.acceptedAt).map(r=>(r.acceptedAt-r.createdAt)/60000);
-  const arr=R.filter(r=>r.arrivedAt&&r.acceptedAt).map(r=>(r.arrivedAt-r.createdAt)/60000);
+    S.isOwner?adminPanel():null,
+    S.backend==="supabase"?h("p",{class:"meta",style:"user-select:all"},"Foydalanuvchi ID: "+S.uid):null]}
+function computeStats(){const R=S.requests,O=S.orders;
   const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
-  const okO=O.filter(o=>o.status!=="cancelled");const gmv=okO.reduce((a,o)=>a+o.total,0);const ordRev=okO.reduce((a,o)=>a+orderCommission(o),0);
-  const sold=S.listings.filter(l=>l.status==="sold");const tradeGmv=sold.reduce((a,l)=>a+(l.soldPrice||0),0);
-  const verified=S.listings.filter(l=>l.verify&&l.verify.status==="verified").length;
+  const okO=O.filter(o=>o.status!=="cancelled");const leads=S.allLeads;
+  const cnt=f=>{const m={};R.forEach(r=>f(r).forEach(k=>m[k]=(m[k]||0)+1));return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,5)};
+  const byLevel={};R.forEach(r=>{if(r.level)byLevel[r.level]=(byLevel[r.level]||0)+1});
+  return{total:R.length,done:R.filter(r=>r.status==="done").length,
+    accMin:avg(R.filter(r=>r.acceptedAt).map(r=>(r.acceptedAt-r.createdAt)/60000)),arrMin:avg(R.filter(r=>r.arrivedAt&&r.acceptedAt).map(r=>(r.arrivedAt-r.createdAt)/60000)),
+    vets:S.vets.length,vetsOnline:S.vets.filter(v=>v.online!==false).length,pharmacies:S.pharmacies.length,
+    gmv:okO.reduce((a,o)=>a+o.total,0),ordRev:okO.reduce((a,o)=>a+orderCommission(o),0),
+    activeListings:S.listings.filter(l=>l.status==="active").length,verified:S.listings.filter(l=>l.verify&&l.verify.status==="verified").length,
+    tradeGmv:S.listings.filter(l=>l.status==="sold").reduce((a,l)=>a+(l.soldPrice||0),0),
+    creditSum:leads?leads.filter(l=>l.type==="credit").reduce((a,l)=>a+(l.amount||0),0):null,insuranceCount:leads?leads.filter(l=>l.type==="insurance").length:null,
+    byLevel,symptoms:cnt(r=>r.symptoms||[]),districts:cnt(r=>[r.district])}}
+function viewStatsBase(){
+  const st=S.backend==="supabase"?(S.remoteStats||computeStats()):computeStats();
+  const n=v=>Number(v)||0;
+  const gmv=n(st.gmv),ordRev=n(st.ordRev),tradeGmv=n(st.tradeGmv),verified=n(st.verified);
   const rev=ordRev+tradeGmv*TRADE_TAKE+verified*VERIFY_FEE*(1-VET_SHARE);
-  const leads=S.allLeads;
-  const byLvl=["urgent","today","watch"].map(l=>[LEVEL[l][0],R.filter(r=>r.level===l).length]);
-  const byDist={};R.forEach(r=>{byDist[r.district]=(byDist[r.district]||0)+1});const top=Object.entries(byDist).sort((a,b)=>b[1]-a[1]).slice(0,5);const mx=Math.max(1,...top.map(t=>t[1]));
-  const bySym={};R.forEach(r=>(r.symptoms||[]).forEach(s=>bySym[s]=(bySym[s]||0)+1));const sy=Object.entries(bySym).sort((a,b)=>b[1]-a[1]).slice(0,5);const ms=Math.max(1,...sy.map(t=>t[1]));
+  const byLvl=["urgent","today","watch"].map(l=>[LEVEL[l][0],n((st.byLevel||{})[l])]);
+  const top=(st.districts||[]).map(([k,v])=>[k||"—",n(v)]);const mx=Math.max(1,...top.map(t=>t[1]));
+  const sy=(st.symptoms||[]).map(([k,v])=>[k,n(v)]);const ms=Math.max(1,...sy.map(t=>t[1]));
   const bars=(rows,m)=>rows.length?rows.map(([k,v])=>h("div",null,h("div",{class:"row meta"},h("span",{class:"grow"},k),h("span",{class:"num"},String(v))),h("div",{class:"bar"},h("i",{style:"width:"+Math.round(v/m*100)+"%"})))):[h("div",{class:"meta"},"Ma’lumot hali yo‘q")];
-  return[h("div",null,h("h1",null,"Platforma ko‘rsatkichlari"),h("p",{class:"sub"},"Barcha foydalanuvchilar bo‘yicha, real vaqtda")),
-    h("div",{class:"kpis"},[["Arizalar",R.length],["Yakunlangan",R.filter(r=>r.status==="done").length],
-      ["Qabul qilish, daq",avg(acc)??"—"],["Yetib kelish, daq",avg(arr)??"—"],
-      ["Veterinarlar (onlayn)",S.vets.length+" ("+S.vets.filter(v=>v.online!==false).length+")"],["Dorixonalar",S.pharmacies.length],
+  return[h("div",null,h("h1",null,"Platforma ko‘rsatkichlari"),h("p",{class:"sub"},"Barcha foydalanuvchilar bo‘yicha, real vaqtda"+(S.backend==="supabase"?" · Supabase":""))),
+    h("div",{class:"kpis"},[["Arizalar",n(st.total)],["Yakunlangan",n(st.done)],
+      ["Qabul qilish, daq",st.accMin??"—"],["Yetib kelish, daq",st.arrMin??"—"],
+      ["Veterinarlar (onlayn)",n(st.vets)+" ("+n(st.vetsOnline)+")"],["Dorixonalar",n(st.pharmacies)],
       ["Dori va ozuqa aylanmasi, so‘m",fmt(gmv)],["Do‘kon komissiyasi (10 % / 4 %)",fmt(ordRev)],
-      ["Faol e’lonlar (Verified)",S.listings.filter(l=>l.status==="active").length+" ("+verified+")"],["Chorva savdosi (GMV), so‘m",fmt(tradeGmv)],
-      ["Kredit arizalari, so‘m",leads?fmt(leads.filter(l=>l.type==="credit").reduce((a,l)=>a+(l.amount||0),0)):"faqat egaga"],["Sug‘urta arizalari",leads?leads.filter(l=>l.type==="insurance").length:"faqat egaga"]].map(([l,v])=>h("div",{class:"kpi"},h("b",null,String(v)),h("span",null,l)))),
+      ["Faol e’lonlar (Verified)",n(st.activeListings)+" ("+verified+")"],["Chorva savdosi (GMV), so‘m",fmt(tradeGmv)],
+      ["Kredit arizalari, so‘m",st.creditSum!=null?fmt(st.creditSum):"faqat egaga"],["Sug‘urta arizalari",st.insuranceCount!=null?n(st.insuranceCount):"faqat egaga"]].map(([l,v])=>h("div",{class:"kpi"},h("b",null,String(v)),h("span",null,l)))),
     h("div",{class:"card",style:"background:var(--brand);color:var(--on-brand);border:0"},h("span",{style:"font-size:13px;opacity:.85"},"Platforma daromadi (dori 10 %, ozuqa 4 %, savdo 2,5 %, Verified 40 %)"),h("b",{class:"num",style:"font-size:30px"},fmt(rev)+" so‘m")),
     h("div",{class:"card"},h("h2",null,"AI triaj taqsimoti"),...bars(byLvl.filter(x=>x[1]),Math.max(1,...byLvl.map(x=>x[1])))),
     h("div",{class:"card"},h("h2",null,"Epizootik signal: eng ko‘p alomatlar"),...bars(sy,ms)),
