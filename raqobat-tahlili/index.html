@@ -1,0 +1,186 @@
+<title>VETORA raqobat tahlili</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: single reading column; summary first, then competitor cards, matrix, pricing check, actions, sources. */
+:root{
+  --bg:#F2F4EF; --surface:#FFFFFF; --sunk:#E8ECE5; --ink:#10201A; --muted:#5D6D65; --line:#D9E0D8;
+  --brand:#14513F; --on-brand:#FFFFFF; --gold:#94691A; --gold-soft:#F3E7CC;
+  --ok:#1E7B4F; --ok-soft:#DDF0E5; --warn:#A8670F; --warn-soft:#F8E8CC; --bad:#B0402C; --bad-soft:#F6DDD6;
+  --f-body:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --f-brand:"Unbounded","Onest",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0B1612; --surface:#13211B; --sunk:#0F1C17; --ink:#E6EEE9; --muted:#93A59B; --line:#24362E;
+  --brand:#3E9F7B; --on-brand:#06140F; --gold:#D8B060; --gold-soft:#3A3020;
+  --ok:#5CC28F; --ok-soft:#173226; --warn:#E0A64A; --warn-soft:#3A2C14; --bad:#E7826D; --bad-soft:#3B1F19; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0B1612; --surface:#13211B; --sunk:#0F1C17; --ink:#E6EEE9; --muted:#93A59B; --line:#24362E;
+  --brand:#3E9F7B; --on-brand:#06140F; --gold:#D8B060; --gold-soft:#3A3020;
+  --ok:#5CC28F; --ok-soft:#173226; --warn:#E0A64A; --warn-soft:#3A2C14; --bad:#E7826D; --bad-soft:#3B1F19; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55}
+.wrap{max-width:880px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:36px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+h1{font-family:var(--f-brand);font-weight:700;font-size:clamp(26px,5vw,38px);line-height:1.15;margin:6px 0 10px;text-wrap:balance}
+h2{font-size:22px;margin:0 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:0}
+p{margin:0}
+.lead{color:var(--muted);max-width:65ch}
+section{display:flex;flex-direction:column;gap:14px}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.key{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.key b{font-size:15px}
+.key.alert{border-color:var(--bad);background:var(--bad-soft)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card .hd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.tag.threat{background:var(--bad-soft);color:var(--bad)} .tag.model{background:var(--ok-soft);color:var(--ok)} .tag.ref{background:var(--gold-soft);color:var(--gold)}
+.card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14px}
+.card dt{color:var(--muted)} .card dd{margin:0}
+.lesson{border-top:1px solid var(--line);padding-top:8px;font-size:14px}
+.lesson b{color:var(--brand)}
+.tbl-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:14px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:center}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:12px;color:var(--muted);font-weight:600;vertical-align:bottom}
+th.us,td.us{background:var(--brand);color:var(--on-brand);font-weight:700}
+tbody tr:last-child td{border-bottom:0}
+.y{color:var(--ok);font-weight:700} .n{color:var(--line)} .p{color:var(--warn);font-weight:600;font-size:12px} .e{color:var(--gold);font-weight:600;font-size:12px}
+.legend{font-size:13px;color:var(--muted)}
+.price{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.pr{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.pr .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.pr .l{font-size:13px;color:var(--muted)}
+.pr.flag{border-color:var(--warn);background:var(--warn-soft)}
+ol.acts{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;counter-reset:a}
+ol.acts li{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 56px;position:relative;counter-increment:a}
+ol.acts li::before{content:counter(a);position:absolute;left:16px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;font-weight:700;font-size:14px}
+ol.acts li p{color:var(--muted);font-size:14px;margin-top:4px}
+.src{font-size:13px;color:var(--muted);columns:2 280px;gap:24px;padding-left:18px;margin:0}
+.src li{margin-bottom:4px;break-inside:avoid}
+a{color:var(--brand)}
+a:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">VETORA · Raqobat tahlili · Dekabr 2026</div>
+  <h1>Analoglar kimlar va VETORA qayerda yutadi</h1>
+  <p class="lead">O‘zbekiston, Qozog‘iston, Hindiston, Keniya va G‘arbdagi 9 ta yaqin loyiha ko‘rib chiqildi. Maqsad — biz nimani nusxalashimiz, nimadan qochishimiz va qayerda bo‘sh joy borligini aniqlash.</p>
+</header>
+
+<section>
+  <h2>Asosiy xulosalar</h2>
+  <div class="keys">
+    <div class="key alert"><b>Eng katta xavf — davlatning Smart Fermer ilovasi</b><p>Avgust 2026 da taqdim etilgan: identifikatsiya, vet chaqiruvi, sun’iy urug‘lantirish, subsidiya, AI maslahat. Ishga tushgani hali tasdiqlanmagan. Bu VETORA’ning bepul qismiga to‘g‘ridan-to‘g‘ri raqobatchi.</p></div>
+    <div class="key"><b>Bo‘sh joy — tijorat qatlami</b><p>Hech bir analog retseptni dorixona qoldig‘i va broni bilan bog‘lamaydi. Davlat ilovasi dori savdosi, xususiy vetlar to‘lovi va sug‘urta bilan shug‘ullanmaydi — VETORA daromadi aynan shu yerda.</p></div>
+    <div class="key"><b>Model isbotlangan</b><p>Hindistonda Verdant Impact “vet uchun Uber” modelida yiliga ≈ ₹8 krorga (≈ $1 mln) yetgan; Animall chorva savdosi marketpleysi ≈ ₹565 kror baholangan.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Analoglar</h2>
+  <div class="cards">
+    <article class="card"><div class="hd"><h3>Smart Fermer</h3><span class="tag threat">To‘g‘ridan-to‘g‘ri raqobat</span></div>
+      <dl><dt>Mamlakat</dt><dd>O‘zbekiston · davlat</dd><dt>Holat</dt><dd>2026-yil 5-avgustda taqdim etilgan, “yaratiladi / ishga tushiriladi”</dd><dt>Nima qiladi</dt><dd>Chorva identifikatsiyasi, vet chaqiruvi, sun’iy urug‘lantirish, oziqlantirish va yaylov, subsidiyaga ariza, AI tavsiya</dd><dt>Model</dt><dd>Bepul, davlat byudjeti</dd></dl>
+      <p class="lesson"><b>VETORA uchun:</b> bepul funksiyalarda u bilan narx bo‘yicha raqobatlashib bo‘lmaydi. Integratsiya va hamkorlik — to‘g‘ri yo‘l: VETORA dorixona, to‘lov va moliya qatlamini beradi.</p></article>
+
+    <article class="card"><div class="hd"><h3>VetMobile</h3><span class="tag ref">Davlat · vetlar uchun</span></div>
+      <dl><dt>Mamlakat</dt><dd>Qozog‘iston</dd><dt>Nima qiladi</dt><dd>Hayvonlarni ro‘yxatga olish, emlash va kasallik qaydlari, ko‘rik eslatmalari, raqamli vet pasport</dd><dt>Model</dt><dd>Davlat tizimi</dd></dl>
+      <p class="lesson"><b>VETORA uchun:</b> qo‘shni davlat ham yagona raqamli podani tanlagan. O‘zbekistonda ham shunday bo‘ladi — hayvon pasportimiz davlat identifikatsiyasi bilan mos bo‘lishi shart.</p></article>
+
+    <article class="card"><div class="hd"><h3>Agrokomek</h3><span class="tag ref">Bepul · EBRD/FAO</span></div>
+      <dl><dt>Mamlakat</dt><dd>Qozog‘iston</dd><dt>Nima qiladi</dt><dd>Chorvadorlar uchun maslahat, ozuqa ratsionini hisoblash</dd><dt>Model</dt><dd>Donor va assotsiatsiyalar</dd></dl>
+      <p class="lesson"><b>VETORA uchun:</b> ozuqa ratsioni kalkulyatori — arzon, foydali funksiya; HerdOS’ga qo‘shish mumkin.</p></article>
+
+    <article class="card"><div class="hd"><h3>Verdant Impact</h3><span class="tag model">Eng yaqin biznes model</span></div>
+      <dl><dt>Mamlakat</dt><dd>Hindiston, Jaypur</dd><dt>Nima qiladi</dt><dd>SOS tugmasi bilan yaqin vetni chaqirish (“Uber kabi”), rasm/video orqali telemeditsina, hayvonlar reanimatsiyasi</dd><dt>Raqamlar</dt><dd>Yiliga ≈ ₹8 kror daromad; NABARD va NITI Aayog grantlari; $4 mln jalb qilmoqchi</dd></dl>
+      <p class="lesson"><b>VETORA uchun:</b> grantdan boshlab, xizmat haqi bilan daromad qilish ishlaydi. Keyingi bosqich — mobil klinika / reanimatsiya.</p></article>
+
+    <article class="card"><div class="hd"><h3>Animall</h3><span class="tag model">Marketpleys namunasi</span></div>
+      <dl><dt>Mamlakat</dt><dd>Hindiston</dd><dt>Nima qiladi</dt><dd>Chorva oldi-sotdisi (“raqamli mol bozori”), vet maslahati, sun’iy urug‘lantirish</dd><dt>Raqamlar</dt><dd>$20–36 mln investitsiya (manbalar farq qiladi), ≈ ₹565 kror baho</dd></dl>
+      <p class="lesson"><b>VETORA uchun:</b> eng katta pul chorva savdosida. Vet tasdiqlagan hayvon pasporti bilan “Chorva bozori” — kuchli yangi daromad oqimi.</p></article>
+
+    <article class="card"><div class="hd"><h3>iCow va DigiCow</h3><span class="tag ref">Qishloq kanali</span></div>
+      <dl><dt>Mamlakat</dt><dd>Keniya</dd><dt>Nima qiladi</dt><dd>SMS va ovozli darslar, “vet” deb SMS yuborib veterinar chaqirish, qo‘ng‘iroq markazi</dd><dt>Raqamlar</dt><dd>iCow: ≈ 600 ming fermer bazasi (eski ma’lumot). DigiCow vet xizmati: “tannarx + ustama”</dd></dl>
+      <p class="lesson"><b>VETORA uchun:</b> smartfoni yo‘q fermerlar uchun SMS/qo‘ng‘iroq kanali shart — bu qamrovni keskin oshiradi.</p></article>
+
+    <article class="card"><div class="hd"><h3>Herdwatch</h3><span class="tag ref">Narx etaloni</span></div>
+      <dl><dt>Mamlakat</dt><dd>Irlandiya · global</dd><dt>Nima qiladi</dt><dd>Podani boshqarish: naslchilik, davolash, hisobot</dd><dt>Raqamlar</dt><dd>15–22 ming ferma; yillik obuna, sharhlarda ≈ 79 (valyuta)/yil’dan; 30 kun bepul sinov</dd></dl>
+      <p class="lesson"><b>VETORA uchun:</b> HerdOS narximiz bu etalondan ancha yuqori — pastda alohida ko‘rilgan.</p></article>
+
+    <article class="card"><div class="hd"><h3>Vetster va Airvet</h3><span class="tag ref">Uy hayvonlari · telemeditsina</span></div>
+      <dl><dt>Mamlakat</dt><dd>Kanada / AQSh</dd><dt>Model</dt><dd>Vetster: har bir konsultatsiya (≈ $70, 2021) + obuna. Airvet: ish beruvchilar xodimlari uchun to‘laydi (B2B2C)</dd><dt>Raqamlar</dt><dd>Har biri ≈ $33–43 mln investitsiya</dd></dl>
+      <p class="lesson"><b>VETORA uchun:</b> B2B2C g‘oyasi: sut va go‘sht kombinatlari o‘z yetkazib beruvchi fermerlarining vet xizmati uchun to‘laydi.</p></article>
+  </div>
+</section>
+
+<section>
+  <h2>Funksiyalar bo‘yicha solishtirish</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Funksiya</th><th>Smart Fermer<br>UZ</th><th>VetMobile<br>KZ</th><th>Verdant<br>IN</th><th>Animall<br>IN</th><th>iCow<br>KE</th><th>Herdwatch<br>IE</th><th class="us">VETORA</th></tr></thead>
+    <tbody>
+      <tr><td>Vet chaqiruvi</td><td class="e">e’lon</td><td class="n">—</td><td class="y">●</td><td class="p">qisman</td><td class="y">● SMS</td><td class="n">—</td><td class="us">●</td></tr>
+      <tr><td>Retsept → dorixona qoldig‘i → bron</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="us">●</td></tr>
+      <tr><td>AI triaj / maslahat</td><td class="e">e’lon</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="us">●</td></tr>
+      <tr><td>Raqamli hayvon pasporti</td><td class="e">e’lon</td><td class="y">●</td><td class="n">—</td><td class="n">—</td><td class="p">qisman</td><td class="y">●</td><td class="us">●</td></tr>
+      <tr><td>Urug‘lantirish / naslchilik</td><td class="e">e’lon</td><td class="n">—</td><td class="n">—</td><td class="y">●</td><td class="y">●</td><td class="y">●</td><td class="us">●</td></tr>
+      <tr><td>Sug‘urta / kredit / subsidiya</td><td class="e">subsidiya</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="us">●</td></tr>
+      <tr><td>Chorva savdosi</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="y">●</td><td class="n">—</td><td class="n">—</td><td class="us">reja</td></tr>
+      <tr><td>SMS / ovozli kanal</td><td class="n">?</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="y">●</td><td class="n">—</td><td class="us">reja</td></tr>
+    </tbody>
+  </table></div>
+  <p class="legend">● bor · qisman — cheklangan · e’lon — taqdim etilgan, ishlayotgani tasdiqlanmagan · — ochiq manbalarda topilmadi · ? noma’lum</p>
+</section>
+
+<section>
+  <h2>Narx tekshiruvi: HerdOS juda qimmat</h2>
+  <p class="lead">Taqdimotdagi “Fermer Premium” narxi xorijiy etalon bilan solishtirildi (1 USD ≈ 11 900 so‘m).</p>
+  <div class="price">
+    <div class="pr flag"><div class="v">≈ $1 000 / yil</div><div class="l">VETORA HerdOS: 990 000 so‘m × 12 oy</div></div>
+    <div class="pr"><div class="v">≈ 79 / yil’dan</div><div class="l">Herdwatch, Irlandiya (sharhlar bo‘yicha boshlang‘ich narx; valyuta va tarif farm hajmiga bog‘liq)</div></div>
+    <div class="pr"><div class="v">0 so‘m</div><div class="l">Smart Fermer va Agrokomek — davlat / donor ilovalari</div></div>
+  </div>
+  <p>Tavsiya: HerdOS’ni <b>har bosh uchun</b> narxga o‘tkazish (masalan, oyiga bosh boshiga 2–5 ming so‘m, 30 boshdan boshlab), asosiy pasportni bepul qoldirish. Taqdimotdagi 3-yil prognozida bu oqim 29 % edi — narx pasaysa, yetishmovchilikni chorva savdosi va B2B2C qoplaydi.</p>
+</section>
+
+<section>
+  <h2>VETORA uchun 6 ta qaror</h2>
+  <ol class="acts">
+    <li><b>Smart Fermer bilan raqobatlashmang — unga ulaning</b><p>Chorvachilik agentligiga hamkor sifatida murojaat qiling: identifikatsiya va subsidiya ularda, dorixona marketpleysi, xususiy vetlar to‘lovi va sug‘urta — VETORA’da. Pitchda bu savol albatta beriladi.</p></li>
+    <li><b>Asosiy ustunlik — retsept → dorixona → bron</b><p>Ko‘rib chiqilgan analoglarning hech birida yo‘q. Taqdimot va MVP’da bu birinchi o‘rinda tursin.</p></li>
+    <li><b>“Chorva bozori” qo‘shing (Animall modeli)</b><p>Vet tasdiqlagan pasportli hayvonlar savdosi: e’lon bepul, “Tekshirilgan” belgisi va tepaga chiqarish pullik, bitimdan komissiya.</p></li>
+    <li><b>B2B2C: kombinatlar to‘laydi (Airvet modeli)</b><p>Sut va go‘sht kombinatlari, chorva sotib oluvchi yirik xaridorlar o‘z fermerlari podasi sog‘ligi uchun yillik paket sotib oladi.</p></li>
+    <li><b>SMS va qo‘ng‘iroq kanali (iCow modeli)</b><p>Smartfoni yo‘q chorvadorlar “VET” deb SMS yuborsa ham ariza tushsin.</p></li>
+    <li><b>HerdOS narxini qayta hisoblang</b><p>Bosh boshiga narx va bepul asosiy tarif; prognozni shunga qarab yangilang.</p></li>
+  </ol>
+</section>
+
+<section>
+  <h2>Manbalar</h2>
+  <ul class="src">
+    <li><a href="https://www.gazeta.uz/oz/2026/08/05/chorvachilik/">Gazeta.uz — Smart Fermer platformasi (05.08.2026)</a></li>
+    <li><a href="https://www.spot.uz/oz/2026/08/05/smart-fermer">Spot.uz — Smart Fermer</a></li>
+    <li><a href="https://president.uz/en/lists/view/9486">President.uz — chorvachilik choralari</a></li>
+    <li><a href="https://kapital.uz/uz/chorvachilik-tarmogi-2026/">Kapital.uz — $463 mln chorvachilikka</a></li>
+    <li><a href="https://www.inform.kz/en/vetmobile-app-presented-to-kazakh-president_a3984589/amp">Kazinform — VetMobile</a></li>
+    <li><a href="https://primeminister.kz/en/news/onlayn-servisy-umnye-fermy-i-veterinarnaya-telemeditsina-kak-kazakhstan-perekhodit-k-tsifrovomu-zhivotnovodstvu-30246">PrimeMinister.kz — raqamli chorvachilik</a></li>
+    <li><a href="https://sfcs.fao.org/europe/news/detail/livestock-industry-in-central-asia-looks-into-digital-solutions-to-build-resilience/en">FAO — Markaziy Osiyo, Agrokomek</a></li>
+    <li><a href="https://www.thebetterindia.com/350767/cattle-health-startup-jaipur-manish-prahlad-verdant-impact-livestock-animal-icu-clinic-earns-crores/">The Better India — Verdant Impact</a></li>
+    <li><a href="https://indianstartupnews.com/news/verdant-impact-is-addressing-healthcare-gaps-in-india-s-rural-cattle-farming-2467237">Indian Startup News — Verdant Impact</a></li>
+    <li><a href="https://www.cbinsights.com/company/animall">CB Insights — Animall</a></li>
+    <li><a href="https://clay.com/dossier/animall-funding">Clay — Animall moliyalashtirish</a></li>
+    <li><a href="https://www.engineeringforchange.org/solutions/product/icow/">Engineering for Change — iCow</a></li>
+    <li><a href="https://thedocs.worldbank.org/en/doc/3ea59a3f628ccd14fb38170dd167a21e-0060072023/original/KWPF-10-year-Anniversary-Presentation-Session-3-2-DigiCow.pdf">World Bank — DigiCow</a></li>
+    <li><a href="https://herdwatch.com/pricing">Herdwatch — narxlar</a></li>
+    <li><a href="https://www.capterra.com/p/171787/Herdwatch/">Capterra — Herdwatch</a></li>
+    <li><a href="https://techcrunch.com/2023/07/27/pet-telehealth-airvet-18-2m-enterprise">TechCrunch — Airvet</a></li>
+    <li><a href="https://dealroom.co/companies/vetster/">Dealroom — Vetster</a></li>
+    <li><a href="https://www.pressreader.com/canada/calgary-herald/20210618/282024740217114">Calgary Herald — Vetster narxi</a></li>
+  </ul>
+  <p class="legend">Investitsiya va foydalanuvchi raqamlari agregatorlar orasida farq qiladi; investorga ko‘rsatishdan oldin asl manbada tekshiring.</p>
+</section>
+</div>
