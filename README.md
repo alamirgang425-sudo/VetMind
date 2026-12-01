@@ -11,7 +11,7 @@ O‘zbekiston chorvachiligi uchun raqamli platforma: chorvador, veterinar va vet
 ## MVP imkoniyatlari
 
 - **Chorvador:** ariza (alomatlar, ovoz, rasm), AI triaj, holat kuzatuvi, e-retsept bo‘yicha dorini dorixonadan band qilish, do‘kon (ozuqa, naslli urug‘, retseptsiz dorilar — savat va bron), raqamli hayvon pasporti va eslatmalar, chorva bozori, sug‘urta va kredit arizasi.
-- **Veterinar:** tumandagi arizalarni qabul qilish, holatni yangilash, elektron retsept, VETORA Verified tekshiruvi (sertifikat).
+- **Veterinar:** tumandagi arizalarni qabul qilish, holatni yangilash, elektron retsept, VetMind Verified tekshiruvi (sertifikat).
 - **Dorixona / ta’minotchi:** dori, ozuqa va genetika qoldig‘i va narxi, retsept va do‘kon buyurtmalari.
 - **Epizootik ogohlantirish:** bir tumanda 72 soatda 3+ xo‘jalikdan bir xil alomat kelsa, chorvador va veterinarlarga signal.
 - **Boshqaruv (egaga):** kredit va sug‘urta arizalarini ma’qullash yoki rad etish, e’lonlar moderatsiyasi.
