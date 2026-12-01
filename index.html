@@ -274,7 +274,7 @@ function subscribe(){
   db.collection("listings").orderBy("createdAt","desc").limit(300).onSnapshot(s=>{S.listings=list(s);liveRender()},onErr);
   db.collection("offers").orderBy("createdAt","desc").limit(500).onSnapshot(s=>{S.offers=list(s);liveRender()},onErr);
   db.doc("leads/"+S.uid).onSnapshot(s=>{S.myLead=s.exists?s.data():null;if(S.tab==="fin"&&!document.activeElement?.closest?.("[data-editing]"))render()},()=>{});
-  (S.backend==="supabase"?S.sb.rpc("is_admin").then(r=>!!r.data):S.user?S.user.isOwner():Promise.resolve(true)).then(own=>{S.isOwner=!!own;if(own)db.collection("leads").onSnapshot(s=>{S.allLeads=list(s);if(S.tab==="stats")render()},()=>{})}).catch(()=>{});
+  (S.backend==="supabase"?S.sb.rpc("is_admin").then(r=>!!r.data):S.user?S.user.isOwner():Promise.resolve(true)).then(own=>{S.isOwner=!!own;if(own)S.leadsWatched=true;if(own)db.collection("leads").onSnapshot(s=>{S.allLeads=list(s);if(S.tab==="stats")render()},()=>{})}).catch(()=>{});
   db.doc("data/users/"+S.uid+"/profile").collection("animals").onSnapshot(s=>{S.animals=list(s);if(S.tab==="herd")render();if(S.sheet&&S.sheet.kind==="animal")openAnimal(S.sheet.id)},onErr);
 }
 function liveRender(){ if(!S.me)return; refreshRemoteSoon(); if(isLive())render(); else renderTabs(); if(S.sheet&&S.sheet.kind==="req")openRequest(S.sheet.id,true); if(S.sheet&&S.sheet.kind==="listing")openListing(S.sheet.id,true) }
@@ -587,6 +587,14 @@ function viewShop(){const me=S.me;const phs=pharmaciesNear(me.region,me.district
     mine.length?h("div",{class:"card"},h("h2",null,"Buyurtmalarim"),...mine.map(o=>h("div",{class:"row"},h("span",{class:"grow"},o.pharmacyName+" · "+fmt(o.total)+" so‘m"),h("span",{class:"pill "+(o.status==="ready"?"p-gold":"p-warn")},ORDER_ST[o.status])))):null,out]}
 
 /* ---------- Owner admin ---------- */
+function watchLeads(){if(S.leadsWatched)return;S.leadsWatched=true;S.db.collection("leads").onSnapshot(s=>{S.allLeads=s.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()}));if(S.tab==="stats")render()},()=>{})}
+function adminClaimCard(){const code=h("input",{id:"adm-code",autocomplete:"off",spellcheck:"false",placeholder:"VM-…"});
+  return h("div",{class:"card",style:"border-color:var(--gold)"},h("h2",null,"Admin bo‘lish"),
+    h("p",{class:"sub"},"Bir martalik admin kodini kiriting. Admin moliya arizalarini ko‘radi va tasdiqlaydi, e’lonlarni moderatsiya qiladi."),
+    code,h("button",{class:"btn block",type:"button",onclick:async e=>{const v=code.value.trim();if(!v){toast("Kodni kiriting");return}e.target.disabled=true;
+      const {data,error}=await S.sb.rpc("claim_admin",{p_code:v});
+      if(error||!data){toast("Kod noto‘g‘ri, ishlatilgan yoki muddati o‘tgan");e.target.disabled=false;return}
+      S.isOwner=true;watchLeads();refreshRemote().catch(()=>{});render();toast("Siz endi adminsiz")}},"Admin bo‘lish"))}
 const LEAD_ST={new:"Yangi",approved:"Ma’qullandi",rejected:"Rad etildi"};
 function adminPanel(){const leads=(S.allLeads||[]).slice().sort((a,b)=>b.createdAt-a.createdAt);const act=S.listings.filter(l=>l.status==="active");
   const setLead=async(l,st)=>{try{await S.db.doc("leads/"+l.id).update({status:st,decidedAt:Date.now()});toast(LEAD_ST[st])}catch(e){toast(writeErr(e))}};
@@ -660,7 +668,7 @@ function viewProfile(){const f=profileForm(S.me.role,S.me);
 
 /* ---------- Stats (investor view) ---------- */
 function viewStats(){const base=viewStatsBase();const ob=outbreaks();
-  return[...base,h("div",{class:"card"},h("h2",null,"Epizootik signallar (72 soat)"),ob.length?ob.slice(0,6).map(x=>h("div",{class:"row"},h("span",{class:"grow"},x.region+", "+x.district+" — “"+x.symptom+"”"),h("span",{class:"pill p-bad"},x.count+" ariza"))):h("div",{class:"meta"},"Signal yo‘q: bir tumanda 3 va undan ortiq xo‘jalikdan bir xil alomat kelsa, shu yerda chiqadi.")),
+  return[S.backend==="supabase"&&!S.isOwner?adminClaimCard():null,...base,h("div",{class:"card"},h("h2",null,"Epizootik signallar (72 soat)"),ob.length?ob.slice(0,6).map(x=>h("div",{class:"row"},h("span",{class:"grow"},x.region+", "+x.district+" — “"+x.symptom+"”"),h("span",{class:"pill p-bad"},x.count+" ariza"))):h("div",{class:"meta"},"Signal yo‘q: bir tumanda 3 va undan ortiq xo‘jalikdan bir xil alomat kelsa, shu yerda chiqadi.")),
     S.isOwner?adminPanel():null,
     S.backend==="supabase"?h("p",{class:"meta",style:"user-select:all"},"Foydalanuvchi ID: "+S.uid):null]}
 function computeStats(){const R=S.requests,O=S.orders;

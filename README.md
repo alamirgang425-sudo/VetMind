@@ -57,11 +57,15 @@ Sxema va xavfsizlik qoidalari `supabase/migrations/0001_init.sql` faylida. Har b
 2. *Authentication → Sign In / Providers* → **Allow anonymous sign-ins** ni yoqing. Har bir qurilma avtomatik akkaunt oladi; keyin uni telefon raqami bilan bog‘lash mumkin.
 3. *Project Settings → API*dan **Project URL** va **Publishable key**ni oling.
 4. Vercel → *Settings → Environment Variables*: `SUPABASE_URL` va `SUPABASE_PUBLISHABLE_KEY` → *Redeploy*.
-5. Admin bo‘lish: saytni oching, *Ko‘rsatkichlar* sahifasi oxiridagi **Foydalanuvchi ID**ni nusxalang va SQL Editor’da bajaring:
+5. `0002_admin_invites.sql` ni ham bajaring. Admin bo‘lish: SQL Editor’da bir martalik kod yarating
+   (bazaga faqat xeshi yoziladi, kod 24 soat amal qiladi):
 
 ```sql
-insert into public.admins (user_id) values ('SIZNING-ID');
+insert into private.admin_invites (code_hash, expires_at)
+values (encode(extensions.digest('VM-…sizning-uzun-kodingiz…', 'sha256'), 'hex'), now() + interval '24 hours');
 ```
+
+   So‘ng saytda *Ko‘rsatkichlar* → **Admin bo‘lish** kartasiga shu kodni kiriting.
 
 Publishable kalit ochiq bo‘lishi uchun mo‘ljallangan — ma’lumotlarni RLS himoya qiladi. `service_role` / secret kalitni hech qachon saytga yoki GitHub’ga qo‘ymang.
 
