@@ -78,8 +78,16 @@ export async function POST(request) {
     return json({ error: "AI xizmatiga ulanib bo‘lmadi" }, 502);
   }
   if (!res.ok) {
-    console.error("openai_error", res.status); // never log the key or request body
-    return json({ error: res.status === 429 ? "AI hozir band, birozdan keyin urinib ko‘ring" : "AI xizmati javob bermadi" }, 502);
+    // Log only OpenAI's error code/type (e.g. insufficient_quota, invalid_api_key) — never the key or the request body.
+    let code = "";
+    try { const e = (await res.json())?.error; code = String(e?.code || e?.type || "").slice(0, 60); } catch {}
+    console.error("openai_error", res.status, code);
+    const msg =
+      code === "insufficient_quota" ? "AI vaqtincha ishlamayapti: OpenAI hisobida mablag‘ tugagan" :
+      res.status === 401 ? "AI vaqtincha ishlamayapti: OpenAI kaliti noto‘g‘ri" :
+      res.status === 404 ? "AI vaqtincha ishlamayapti: tanlangan model mavjud emas" :
+      res.status === 429 ? "AI hozir band, birozdan keyin urinib ko‘ring" : "AI xizmati javob bermadi";
+    return json({ error: msg }, 502);
   }
 
   try {
