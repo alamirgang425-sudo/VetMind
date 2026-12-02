@@ -484,7 +484,7 @@ function onboarding(){
         h("div",{class:"pro-grid"},
           h("button",{class:"pro-card",type:"button",onclick:()=>{obRole="vet";render()}},h("span",{class:"pc-ic"},ic("steth")),h("b",null,"Veterinar"),h("span",null,"Tumaningizdagi arizalar, retsept va tekshiruvlar")),
           h("button",{class:"pro-card",type:"button",onclick:()=>{obRole="pharmacy";render()}},h("span",{class:"pc-ic"},ic("pill")),h("b",null,"Dorixona"),h("span",null,"Qoldiq, narx va band qilingan buyurtmalar")))),
-      h("div",{class:"trust",html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Pilot Surxondaryo viloyati, Oltinsoy tumanida. Ma’lumotlaringizni faqat o‘zingiz va siz ishlayotgan veterinar yoki dorixona ko‘radi.</span>'}),
+      h("div",{class:"trust",html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Pilot Surxondaryo viloyati, Termiz shahri va Termiz tumanida. Ma’lumotlaringizni faqat o‘zingiz va siz ishlayotgan veterinar yoki dorixona ko‘radi.</span>'}),
       S.prevMe?h("button",{class:"btn ghost block",type:"button",onclick:()=>{S.me=S.prevMe;S.prevMe=null;render()}},"Bekor qilish"):null)];
   }
   const prev=S.prevMe&&S.prevMe.role===obRole?S.prevMe:(S.prevMe?{name:S.prevMe.name,phone:S.prevMe.phone,region:S.prevMe.region,district:S.prevMe.district}:{});const f=profileForm(obRole,prev);
@@ -498,7 +498,7 @@ function profileForm(role,p){
   const phone=h("input",{id:"pf-phone",value:p.phone||"",inputmode:"tel",placeholder:"+998 __ ___ __ __"});
   const region=h("select",{id:"pf-region"},REGIONS.map(r=>h("option",{value:r,selected:(p.region||"Surxondaryo")===r},r)));
   const dl=h("datalist",{id:"pf-dl"});const fillDl=()=>dl.replaceChildren(...(DISTRICTS[region.value]||[]).map(d=>h("option",{value:d})));fillDl();region.addEventListener("change",fillDl);
-  const district=h("input",{id:"pf-district",value:p.district||"",list:"pf-dl",placeholder:"Masalan: Oltinsoy"});
+  const district=h("input",{id:"pf-district",value:p.district||"",list:"pf-dl",placeholder:"Masalan: Termiz"});
   const extra=role==="pharmacy"?h("input",{id:"pf-addr",value:p.address||"",placeholder:"Ko‘cha, mo‘ljal"}):null;
   const el=h("div",{class:"card"},h("label",{class:"f"},nm,name),h("label",{class:"f"},"Telefon",phone),
     h("div",{class:"grid2"},h("label",{class:"f"},"Viloyat",region),h("label",{class:"f"},"Tuman",district,dl)),
