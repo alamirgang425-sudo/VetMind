@@ -18,6 +18,10 @@ O‘zbekiston chorvachiligi uchun raqamli platforma: chorvador, veterinar va vet
 - **Bildirishnoma belgilari:** yangi arizalar, takliflar va buyurtmalar soni menyuda.
 - **Ko‘rsatkichlar:** arizalar, javob vaqti, dori, ozuqa va chorva savdosi aylanmasi, platforma daromadi (dori 10 %, ozuqa 4 %, savdo 2,5 %).
 
+## Jonli demo
+
+`demo/index.html` — taqdimot uchun alohida demo: chorvador arizasi → AI triaj → veterinar va e-retsept → dorixonada band qilish → epizootik monitoring. Internetsiz ishlaydi, AI javobi demo rejimida. Har bir sahifa o‘z manzili bilan ochiladi: `/demo/#ariza`, `#ai`, `#veterinar`, `#dorixona`, `#monitoring`. Boshqaruv: → keyingi qadam, R qayta boshlash.
+
 ## Telefonda ilova sifatida
 
 Sayt telefon ekraniga moslashgan va PWA sifatida o‘rnatiladi: brauzerda saytni oching → menyu → **Bosh ekranga qo‘shish** (Android: *Ilovani o‘rnatish*). Shundan so‘ng VetMind o‘z belgisi bilan, brauzer panelisiz, alohida ilova kabi ochiladi.

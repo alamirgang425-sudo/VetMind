@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VetMind — jonli demo</title>
+<meta name="theme-color" content="#0F4D3A">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+:root{
+  --g900:#0B3B2C; --g800:#0F4D3A; --g700:#14634A; --g600:#1B7A5C; --g100:#E3F1EA; --g50:#F2F8F5;
+  --gold:#D9A441; --gold100:#FBF1DC;
+  --ink:#14201B; --ink2:#4A5A53; --ink3:#83918B; --line:#E3E9E6; --bg:#F4F6F5; --card:#fff;
+  --red:#D2452F; --red100:#FCE9E5; --amber:#C98A12; --amber100:#FDF3DC; --blue:#2F6FB3;
+  --r:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:#E9EEEB;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.stage{min-height:100%;display:grid;grid-template-columns:minmax(260px,330px) auto;gap:48px;justify-content:center;align-items:center;padding:32px}
+/* presenter rail */
+.rail{align-self:center}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--g800);display:grid;place-items:center;color:#fff;font-weight:800;letter-spacing:.5px;box-shadow:inset 0 0 0 2px var(--gold)}
+.brand b{font-size:22px;display:block}
+.brand span{font-size:13px;color:var(--ink2)}
+.steps{list-style:none;display:flex;flex-direction:column;gap:6px}
+.steps button{width:100%;display:flex;gap:12px;align-items:center;padding:11px 12px;border-radius:12px;text-align:left;transition:.2s}
+.steps .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:#fff;color:var(--ink2);border:1px solid var(--line);flex:none}
+.steps .t{font-size:14px;font-weight:600}
+.steps .s{font-size:12px;color:var(--ink3)}
+.steps li.on button{background:#fff;box-shadow:0 2px 10px rgba(11,59,44,.08)}
+.steps li.on .n{background:var(--g800);color:#fff;border-color:var(--g800)}
+.steps li.done .n{background:var(--g100);color:var(--g700);border-color:var(--g100)}
+.money{margin-top:24px;background:var(--g900);color:#fff;border-radius:var(--r);padding:16px 18px}
+.money small{font-size:12px;color:#A9C9BC;display:block}
+.money .sum{font-size:28px;font-weight:800;margin:4px 0 8px}
+.money .row{display:flex;justify-content:space-between;font-size:13px;color:#D6E7DF;padding:3px 0}
+.money .row b{color:#fff}
+.hint{margin-top:16px;font-size:12px;color:var(--ink3);display:flex;gap:10px;align-items:center}
+.hint kbd{background:#fff;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-family:inherit}
+.reset{margin-top:10px;font-size:13px;color:var(--g700);font-weight:600}
+/* phone */
+.phone{width:390px;height:800px;border-radius:46px;background:#0E1512;padding:12px;box-shadow:0 30px 60px rgba(11,59,44,.25)}
+.screen{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.status{height:34px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:13px;font-weight:600}
+.appbar{flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 18px 12px}
+.appbar .who{display:flex;align-items:center;gap:10px}
+.appbar .who .logo{width:34px;height:34px;border-radius:10px;font-size:12px}
+.appbar b{font-size:16px;display:block}
+.appbar small{font-size:12px;color:var(--ink2)}
+.role{white-space:nowrap;flex:none;font-size:11px;font-weight:700;padding:5px 10px;border-radius:99px;background:var(--g100);color:var(--g700)}
+.role.vet{background:#E6EEF8;color:var(--blue)}
+.role.ph{background:var(--gold100);color:#8A6213}
+.role.gov{background:#ECE8F6;color:#5A3FA0}
+.body{flex:1;overflow-y:auto;padding:0 16px 110px}
+.body::-webkit-scrollbar{display:none}
+.view{display:none;animation:in .35s ease}
+.view.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h2{font-size:22px;line-height:1.2;margin:4px 2px 4px}
+.sub{font-size:13px;color:var(--ink2);margin:0 2px 14px}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.lbl{font-size:12px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px}
+.animal{display:flex;gap:12px;align-items:center}
+.ava{width:52px;height:52px;border-radius:14px;background:var(--g50);display:grid;place-items:center;flex:none}
+.animal b{font-size:15px}
+.animal small{display:block;font-size:12px;color:var(--ink2);margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:9px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:500;transition:.15s}
+.chip.on{background:var(--g800);border-color:var(--g800);color:#fff}
+.media{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mbtn{border:1.5px dashed #C9D6D0;border-radius:12px;padding:14px 8px;text-align:center;font-size:12px;color:var(--ink2);display:flex;flex-direction:column;align-items:center;gap:6px}
+.mbtn.ok{border-style:solid;border-color:var(--g600);background:var(--g50);color:var(--g700);font-weight:600}
+.cta{position:absolute;left:16px;right:16px;bottom:22px}
+.btn{width:100%;padding:15px;border-radius:14px;background:var(--g800);color:#fff;font-weight:700;font-size:15px;display:flex;justify-content:center;gap:8px;align-items:center;box-shadow:0 6px 16px rgba(15,77,58,.3)}
+.btn:disabled{opacity:.45;box-shadow:none}
+.btn.gold{background:var(--gold);color:#2B1E05;box-shadow:0 6px 16px rgba(217,164,65,.35)}
+.btn.ghost{background:#fff;color:var(--g800);box-shadow:none;border:1px solid var(--line)}
+/* triage */
+.loader{padding:80px 10px;text-align:center}
+.pulse{width:84px;height:84px;margin:0 auto 18px;border-radius:50%;background:var(--g100);display:grid;place-items:center;position:relative}
+.pulse:after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid var(--g600);animation:ring 1.2s ease-out infinite}
+@keyframes ring{from{opacity:.8;transform:scale(.85)}to{opacity:0;transform:scale(1.25)}}
+.loader p{font-size:14px;color:var(--ink2);margin-top:6px}
+.urg{border-radius:var(--r);padding:16px;margin-bottom:12px;color:#fff}
+.urg.high{background:linear-gradient(135deg,#C43A26,#E2633F)}
+.urg.mid{background:linear-gradient(135deg,#B57A0B,#D9A441)}
+.urg.low{background:linear-gradient(135deg,#14634A,#1F8A66)}
+.urg small{font-size:12px;opacity:.85;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.urg b{display:block;font-size:24px;margin:4px 0}
+.urg p{font-size:13px;opacity:.95}
+.dx{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.dx:last-child{border:0}
+.bar{width:90px;height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-left:10px}
+.bar i{display:block;height:100%;background:var(--red)}
+.todo{list-style:none}
+.todo li{display:flex;gap:10px;font-size:14px;padding:6px 0;line-height:1.35}
+.todo li:before{content:"";flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;background:var(--g100) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314634A' stroke-width='3'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/12px no-repeat}
+.note{font-size:11px;color:var(--ink3);margin:4px 2px 0}
+.vetrow{display:flex;gap:12px;align-items:center}
+.vimg{width:44px;height:44px;border-radius:50%;background:#E6EEF8;display:grid;place-items:center;color:var(--blue);font-weight:800;flex:none}
+.vetrow b{font-size:15px}.vetrow small{display:block;font-size:12px;color:var(--ink2)}
+.eta{margin-left:auto;text-align:right}
+.eta b{color:var(--g700);font-size:18px}
+/* vet */
+.req{border:1.5px solid var(--red);}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:4px 8px;border-radius:99px}
+.tag.red{background:var(--red100);color:var(--red)}
+.tag.green{background:var(--g100);color:var(--g700)}
+.tag.amber{background:var(--amber100);color:var(--amber)}
+.reqhead{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.reqhead b{font-size:15px}
+.reqhead small{display:block;font-size:12px;color:var(--ink2);margin-top:2px}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;color:var(--ink2)}
+.kv b{color:var(--ink)}
+.rx{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rx:last-child{border:0}
+.rx .chk{width:22px;height:22px;border-radius:7px;border:1.5px solid #C9D6D0;flex:none;display:grid;place-items:center}
+.rx.on .chk{background:var(--g800);border-color:var(--g800)}
+.rx b{font-size:14px;display:block}.rx small{font-size:12px;color:var(--ink2)}
+.timeline{list-style:none;margin-top:4px}
+.timeline li{display:flex;gap:10px;font-size:13px;padding:5px 0;color:var(--ink3)}
+.timeline li i{width:10px;height:10px;border-radius:50%;background:var(--line);margin-top:4px;flex:none}
+.timeline li.ok{color:var(--ink)}.timeline li.ok i{background:var(--g600)}
+/* pharmacy */
+.ph{display:flex;gap:12px;align-items:center;padding:12px;border:1.5px solid var(--line);border-radius:14px;margin-bottom:10px;background:#fff;transition:.15s;width:100%;text-align:left}
+.ph.sel{border-color:var(--g700);background:var(--g50)}
+.ph .pi{width:40px;height:40px;border-radius:12px;background:var(--gold100);display:grid;place-items:center;flex:none}
+.ph b{font-size:14px;display:block}.ph small{font-size:12px;color:var(--ink2)}
+.ph .pr{margin-left:auto;text-align:right}
+.ph .pr{flex:none}.ph .pr b{font-size:15px;white-space:nowrap}
+.code{text-align:center;padding:22px 14px}
+.code .big{font-size:34px;font-weight:800;letter-spacing:6px;color:var(--g800);margin:10px 0}
+.qr{width:120px;height:120px;margin:4px auto 0;display:grid;grid-template-columns:repeat(9,1fr);gap:2px}
+.qr i{background:var(--g900);border-radius:2px}.qr i.o{background:transparent}
+.toast{position:absolute;left:16px;right:16px;bottom:88px;background:var(--g900);color:#fff;border-radius:14px;padding:12px 14px;font-size:13px;display:flex;gap:10px;align-items:center;transform:translateY(20px);opacity:0;transition:.4s;z-index:5}
+.toast.show{transform:none;opacity:1}
+.toast b{color:var(--gold)}
+/* monitoring */
+.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.kpi{background:#fff;border-radius:14px;padding:10px}
+.kpi b{font-size:20px;display:block}.kpi small{font-size:11px;color:var(--ink2)}
+.map{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tile{border-radius:10px;padding:8px 6px;font-size:11px;font-weight:600;background:var(--g50);color:var(--g700);min-height:52px;display:flex;flex-direction:column;justify-content:space-between}
+.tile i{font-style:normal;font-size:16px;font-weight:800}
+.tile.l1{background:var(--amber100);color:#8A6213}
+.tile.l2{background:var(--red);color:#fff;animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{50%{box-shadow:0 0 0 5px rgba(210,69,47,.25)}}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--ink2);margin-top:10px}
+.legend span{display:flex;align-items:center;gap:5px}.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.alert{background:var(--red100);border-radius:var(--r);padding:14px;margin-bottom:12px;display:flex;gap:12px}
+.alert b{font-size:14px;color:var(--red);display:block;margin-bottom:3px}
+.alert p{font-size:13px;color:#5B2A21;line-height:1.4}
+.hide{display:none!important}
+@media (max-width:900px){
+  .stage{display:block;padding:0}
+  .rail{display:none}
+  .phone{width:100%;height:100dvh;border-radius:0;padding:0;box-shadow:none}
+  .screen{border-radius:0}
+  .status{display:none}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="rail">
+    <div class="brand"><div class="logo">VM</div><div><b>VetMind</b><span>Jonli demo · Termiz pilot</span></div></div>
+    <ol class="steps" id="steps"></ol>
+    <div class="money">
+      <small>Shu bitta holatdan platforma daromadi</small>
+      <div class="sum" id="sum">0 so‘m</div>
+      <div class="row"><span>Veterinar xizmati × 20 %</span><b id="m1">—</b></div>
+      <div class="row"><span>Dori buyurtmasi × 10 %</span><b id="m2">—</b></div>
+      <div class="row"><span>Monitoring obunasi (tuman)</span><b id="m3">—</b></div>
+    </div>
+    <div class="hint"><kbd>→</kbd> keyingi qadam <kbd>R</kbd> qayta boshlash</div>
+    <button class="reset" id="reset">↺ Demoni qayta boshlash</button>
+  </aside>
+
+  <div class="phone"><div class="screen">
+    <div class="status"><span>9:41</span><span>4G ▮▮▮</span></div>
+    <div class="appbar">
+      <div class="who"><div class="logo">VM</div><div><b id="abTitle">Salom, Bahodir aka</b><small id="abSub">Termiz tumani · 6 bosh qoramol</small></div></div>
+      <span class="role" id="role">Chorvador</span>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="body" id="body">
+
+      <!-- 1. Request -->
+      <section class="view on" data-v="0">
+        <h2>Molingizga nima bo‘ldi?</h2>
+        <p class="sub">Alomatlarni belgilang — AI 15 soniyada baholaydi.</p>
+        <div class="card animal">
+          <div class="ava"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#14634A" stroke-width="1.8" stroke-linecap="round"><path d="M5 7c-1.5 0-3-1-3-2.5M19 7c1.5 0 3-1 3-2.5M6 6h12l-1 6c0 3-2 6-5 6s-5-3-5-6z"/><circle cx="9.5" cy="10.5" r=".6" fill="#14634A"/><circle cx="14.5" cy="10.5" r=".6" fill="#14634A"/><path d="M10 15h4"/></svg></div>
+          <div><b>Oqbosh · sigir, 4 yosh</b><small>Pasport № TRM-0412 · emlangan: 03.2026</small></div>
+        </div>
+        <div class="card">
+          <div class="lbl">Alomatlar</div>
+          <div class="chips" id="chips"></div>
+        </div>
+        <div class="card">
+          <div class="lbl">Rasm va ovozli izoh</div>
+          <div class="media">
+            <button class="mbtn" id="photo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 6l1.5-2h3L15 6"/></svg><span>Rasm qo‘shish</span></button>
+            <button class="mbtn" id="voice"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Ovozli izoh</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Triage -->
+      <section class="view" data-v="1">
+        <div class="loader" id="loader">
+          <div class="pulse"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#14634A" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"/><circle cx="12" cy="12" r="3"/></svg></div>
+          <b>AI tahlil qilmoqda…</b>
+          <p id="ltxt">Alomatlar, rasm va hudud ma’lumotlari solishtirilmoqda</p>
+        </div>
+        <div id="result" class="hide">
+          <div class="urg high" id="urg"><small>Shoshilinchlik</small><b id="urgT">YUQORI</b><p id="urgP"></p></div>
+          <div class="card"><div class="lbl">Ehtimoliy holatlar</div><div id="dxs"></div></div>
+          <div class="card"><div class="lbl">Hozir nima qilish kerak</div><ul class="todo" id="todo"></ul></div>
+          <div class="card vetrow"><div class="vimg">SR</div><div><b>Vet. Sardor R.</b><small>VetMind Verified · 4,2 km</small></div><div class="eta"><b>18 daq</b><small style="display:block;font-size:11px;color:var(--ink3)">yetib kelish</small></div></div>
+          <p class="note">AI xulosasi taxminiy. Yakuniy tashxisni veterinar qo‘yadi.</p>
+        </div>
+      </section>
+
+      <!-- 3. Vet -->
+      <section class="view" data-v="2">
+        <h2>Yangi ariza</h2>
+        <p class="sub">Termiz tumani · sizning hududingiz</p>
+        <div class="card req" id="reqCard">
+          <div class="reqhead"><div><b>Oqbosh · sigir, 4 yosh</b><small>Bahodir aka · Uchqizil q., 4,2 km</small></div><span class="tag red" id="vtag">YUQORI</span></div>
+          <div class="kv"><span>Alomatlar</span><b id="vsym" style="text-align:right;max-width:60%"></b></div>
+          <div class="kv"><span>AI baholash</span><b id="vdx"></b></div>
+          <div class="kv"><span>Chaqiruv haqi</span><b>150 000 so‘m</b></div>
+        </div>
+        <div class="card" id="rxCard" style="opacity:.4;pointer-events:none">
+          <div class="lbl">Elektron retsept</div>
+          <div id="rxList"></div>
+        </div>
+        <div class="card"><div class="lbl">Holat</div>
+          <ul class="timeline" id="tl">
+            <li class="ok"><i></i>Ariza qabul qilindi — 09:41</li>
+            <li><i></i>Veterinar yo‘lda</li>
+            <li><i></i>Ko‘rik o‘tkazildi, retsept yozildi</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 4. Pharmacy -->
+      <section class="view" data-v="3">
+        <div id="phList">
+          <h2>Retseptdagi dorilar shu yerda bor</h2>
+          <p class="sub">3 ta dorixona · qoldiq va narx real vaqtda</p>
+          <div id="phs"></div>
+        </div>
+        <div id="phDone" class="hide">
+          <div class="card code">
+            <span class="tag green">Band qilindi</span>
+            <div class="big" id="bcode">VM-4821</div>
+            <p class="sub" style="margin:0" id="bwhere"></p>
+            <div class="qr" id="qr"></div>
+          </div>
+          <div class="card">
+            <div class="lbl">Buyurtma</div>
+            <div id="olines"></div>
+            <div class="kv" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><span><b>Jami</b></span><b id="ototal"></b></div>
+          </div>
+          <p class="note">Fermer ustama to‘lamaydi — 10 % komissiyani dorixona to‘laydi.</p>
+        </div>
+      </section>
+
+      <!-- 5. Monitoring -->
+      <section class="view" data-v="4">
+        <h2>Surxondaryo · epizootik monitoring</h2>
+        <p class="sub">Oxirgi 72 soat · 14 tuman</p>
+        <div class="alert">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#D2452F" stroke-width="2" style="flex:none"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>
+          <div><b>Signal: Termiz tumani</b><p>72 soatda <b style="display:inline;color:inherit">4 xo‘jalikdan</b> bir xil alomatlar: isitma, so‘lak oqishi, oqsoqlanish. Oqsil shubhasi.</p></div>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><b>312</b><small>ariza / 30 kun</small></div>
+          <div class="kpi"><b>21 daq</b><small>o‘rtacha javob</small></div>
+          <div class="kpi"><b>94 %</b><small>dori topildi</small></div>
+        </div>
+        <div class="card">
+          <div class="lbl">Tumanlar bo‘yicha xavf</div>
+          <div class="map" id="map"></div>
+          <div class="legend"><span><i style="background:var(--g50);border:1px solid var(--g100)"></i>tinch</span><span><i style="background:var(--amber100)"></i>kuzatuv</span><span><i style="background:var(--red)"></i>signal</span></div>
+        </div>
+      </section>
+    </div>
+    <div class="cta"><button class="btn" id="cta">Arizani yuborish</button></div>
+  </div></div>
+</div>
+
+<script>
+const STEPS=[
+ {t:"Chorvador ariza beradi",s:"alomat, rasm, ovoz"},
+ {t:"AI triaj",s:"shoshilinchlik 15 soniyada"},
+ {t:"Veterinar qabul qiladi",s:"chaqiruv + e-retsept"},
+ {t:"Dorixonada band qilish",s:"qoldiq, narx, bron"},
+ {t:"Epizootik monitoring",s:"tuman va viloyat uchun"}
+];
+const SYM=[
+ {k:"fever",t:"Isitma 40°+"},{k:"saliva",t:"So‘lak oqishi"},{k:"lame",t:"Oqsoqlanish"},
+ {k:"mouth",t:"Og‘izda yara"},{k:"appetite",t:"Ishtaha yo‘q"},{k:"milk",t:"Sut kamaygan"},
+ {k:"cough",t:"Yo‘tal"},{k:"diar",t:"Ich ketish"},{k:"bloat",t:"Qorin shishgan"}
+];
+const DISTRICTS=["Termiz","Termiz sh.","Angor","Muzrabot","Jarqo‘rg‘on","Qumqo‘rg‘on","Sherobod","Qiziriq","Sho‘rchi","Denov","Oltinsoy","Sariosiyo","Uzun","Boysun"];
+const fmt=n=>n.toLocaleString("ru-RU").replace(/,/g," ")+" so‘m";
+const $=id=>document.getElementById(id);
+
+let S;
+function init(){
+  S={step:0,sym:new Set(["fever","saliva","lame"]),photo:false,voice:false,tri:null,vet:0,rx:null,ph:null,booked:false,money:[0,0,0]};
+  $("loader").classList.remove("hide");$("result").classList.add("hide");
+  $("phList").classList.remove("hide");$("phDone").classList.add("hide");
+  $("reqCard").classList.add("req");
+  ["photo","voice"].forEach(id=>{$(id).classList.remove("ok")});
+  $("photo").querySelector("span").textContent="Rasm qo‘shish";$("voice").querySelector("span").textContent="Ovozli izoh";
+  renderChips();go(0);
+}
+function renderSteps(){
+  $("steps").innerHTML=STEPS.map((s,i)=>`<li class="${i===S.step?"on":i<S.step?"done":""}"><button data-i="${i}"><span class="n">${i<S.step?"✓":i+1}</span><span><span class="t">${s.t}</span><br><span class="s">${s.s}</span></span></button></li>`).join("");
+  $("steps").querySelectorAll("button").forEach(b=>b.onclick=()=>jump(+b.dataset.i));
+}
+function renderChips(){
+  $("chips").innerHTML=SYM.map(s=>`<button class="chip ${S.sym.has(s.k)?"on":""}" data-k="${s.k}">${s.t}</button>`).join("");
+  $("chips").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{const k=c.dataset.k;S.sym.has(k)?S.sym.delete(k):S.sym.add(k);renderChips();setCta()});
+}
+$("photo").onclick=()=>{S.photo=true;$("photo").classList.add("ok");$("photo").querySelector("span").textContent="1 ta rasm ✓"};
+$("voice").onclick=()=>{S.voice=true;$("voice").classList.add("ok");$("voice").querySelector("span").textContent="0:12 izoh ✓"};
+
+/* rule-based triage (demo mode) */
+function triage(){
+  const h=k=>S.sym.has(k);
+  let dx=[],lvl="low";
+  if(h("saliva")&&(h("lame")||h("mouth"))){dx=[["Oqsil (yashur) shubhasi",78],["Stomatit",12],["Tuyoq jarohati",6]];lvl="high"}
+  else if(h("bloat")){dx=[["Timpaniya (qorin dam bo‘lishi)",71],["Ovqat hazm buzilishi",18]];lvl="high"}
+  else if(h("cough")&&h("fever")){dx=[["Pnevmoniya",58],["Pasterellyoz",22],["Shamollash",14]];lvl="mid"}
+  else if(h("diar")){dx=[["Oshqozon-ichak infeksiyasi",54],["Ozuqa almashishi",28],["Parazitlar",12]];lvl="mid"}
+  else if(h("milk")||h("appetite")){dx=[["Mastit",41],["Ketoz",27],["Ozuqa yetishmasligi",19]];lvl="mid"}
+  else if(h("fever")){dx=[["Umumiy infeksiya",46],["Shamollash",30]];lvl="mid"}
+  else {dx=[["Aniq alomat yo‘q",0]];lvl="low"}
+  const TXT={
+   high:["YUQORI","Bugun veterinar ko‘rigi zarur. Yuqumli bo‘lishi mumkin — boshqa mollardan ajrating.",["Molni darhol alohida joyga ajrating","Suv va oxur idishini boshqa mollar bilan bo‘lishmang","Molni bozorga olib chiqmang, sotmang"]],
+   mid:["O‘RTA","24 soat ichida veterinar ko‘rigi tavsiya etiladi.",["Molni kuzatuvda saqlang, haroratini o‘lchang","Toza suv va yumshoq ozuqa bering","Holat yomonlashsa, qayta ariza bering"]],
+   low:["PAST","Shoshilinch xavf ko‘rinmayapti.",["Kuzatishda davom eting","Alomat paydo bo‘lsa, qayta ariza bering"]]
+  };
+  S.tri={lvl,dx,txt:TXT[lvl]};
+}
+function showTriage(){
+  const t=S.tri;
+  $("urg").className="urg "+t.lvl;$("urgT").textContent=t.txt[0];$("urgP").textContent=t.txt[1];
+  $("dxs").innerHTML=t.dx.map(d=>`<div class="dx"><span>${d[0]}</span><span style="display:flex;align-items:center;font-weight:700">${d[1]?d[1]+" %":""}${d[1]?`<span class="bar"><i style="width:${d[1]}%;background:${t.lvl==="high"?"var(--red)":t.lvl==="mid"?"var(--amber)":"var(--g600)"}"></i></span>`:""}</span></div>`).join("");
+  $("todo").innerHTML=t.txt[2].map(x=>`<li>${x}</li>`).join("");
+}
+const RX={
+ high:[["Oksitetratsiklin 20 %","10 ml · 3 kun, mushak ichiga",64000],["Yod-glitserin eritmasi","og‘iz bo‘shlig‘i uchun · 100 ml",18000],["Ketoprofen 10 %","isitma va og‘riqqa · 20 ml",72000]],
+ mid:[["Enrofloksatsin 10 %","5 ml · 5 kun",58000],["Vitamin kompleksi (ADE)","10 ml · bir marta",26000],["Ketoprofen 10 %","20 ml",72000]],
+ low:[["Vitamin kompleksi (ADE)","10 ml",26000]]
+};
+const PH=[
+ {n:"Agrovet dorixonasi",d:"1,8 km · Termiz sh.",k:1.00,stock:"hammasi bor"},
+ {n:"Surxon Vet Farm",d:"3,1 km · Uchqizil",k:0.93,stock:"hammasi bor"},
+ {n:"Chorva Dori Markazi",d:"6,4 km · Sherobod yo‘li",k:0.97,stock:"2 tasi bor"}
+];
+function renderVet(){
+  const t=S.tri;const tag=$("vtag");
+  tag.textContent=t.txt[0];tag.className="tag "+(t.lvl==="high"?"red":t.lvl==="mid"?"amber":"green");
+  $("vsym").textContent=[...S.sym].map(k=>SYM.find(s=>s.k===k).t).join(", ")||"—";
+  $("vdx").textContent=t.dx[0][0]+(t.dx[0][1]?` · ${t.dx[0][1]} %`:"");
+  S.rx=RX[t.lvl].map(r=>({n:r[0],d:r[1],p:r[2],on:true}));
+  $("rxList").innerHTML=S.rx.map((r,i)=>`<div class="rx on" data-i="${i}"><span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5"><path d="M5 12l5 5L20 7"/></svg></span><span><b>${r.n}</b><small>${r.d}</small></span></div>`).join("");
+  $("rxList").querySelectorAll(".rx").forEach(el=>el.onclick=()=>{const r=S.rx[+el.dataset.i];r.on=!r.on;el.classList.toggle("on",r.on);el.querySelector(".chk").innerHTML=r.on?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5"><path d="M5 12l5 5L20 7"/></svg>':""});
+  setVet(0);
+}
+function setVet(v){
+  S.vet=v;const li=$("tl").querySelectorAll("li");
+  li.forEach((l,i)=>l.classList.toggle("ok",i<=v));
+  if(v>=1){li[1].innerHTML="<i></i>Veterinar yo‘lda — 18 daq";$("reqCard").classList.remove("req");}
+  else li[1].innerHTML="<i></i>Veterinar yo‘lda";
+  if(v>=2) li[2].innerHTML="<i></i>Ko‘rik o‘tkazildi, retsept yuborildi — 10:07"; else li[2].innerHTML="<i></i>Ko‘rik o‘tkazildi, retsept yozildi";
+  const rc=$("rxCard");rc.style.opacity=v>=1?1:.4;rc.style.pointerEvents=v>=1&&v<2?"auto":"none";
+}
+function renderPh(){
+  const items=S.rx.filter(r=>r.on);const base=items.reduce((a,r)=>a+r.p,0);
+  $("phs").innerHTML=PH.map((p,i)=>`<button class="ph ${S.ph===i?"sel":""}" data-i="${i}"><span class="pi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A6213" stroke-width="2"><path d="M4 10h16v10H4zM3 10l2-5h14l2 5M10 15h4M12 13v4"/></svg></span><span><b>${p.n}</b><small>${p.d} · ${p.stock}</small></span><span class="pr"><b>${fmt(Math.round(base*p.k/100)*100)}</b><small>${items.length} ta dori</small></span></button>`).join("");
+  $("phs").querySelectorAll(".ph").forEach(b=>b.onclick=()=>{S.ph=+b.dataset.i;renderPh();setCta()});
+}
+function book(){
+  const items=S.rx.filter(r=>r.on);const p=PH[S.ph];
+  const lines=items.map(r=>({n:r.n,p:Math.round(r.p*p.k/100)*100}));const tot=lines.reduce((a,l)=>a+l.p,0);
+  $("olines").innerHTML=lines.map(l=>`<div class="kv"><span>${l.n}</span><b>${fmt(l.p)}</b></div>`).join("");
+  $("ototal").textContent=fmt(tot);$("bwhere").textContent=p.n+" · 2 soat ichida olib keting";
+  $("bcode").textContent="VM-"+(4000+Math.floor(Math.random()*5999));
+  $("qr").innerHTML=Array.from({length:81},(_,i)=>{const r=i/9|0,c=i%9;const f=(r<3&&c<3)||(r<3&&c>5)||(r>5&&c<3);const on=f?!(r%3===1&&c%3===1&&!(r===1&&c===1)&&false):((r*7+c*13+r*c)%3!==0);return `<i class="${on?"":"o"}"></i>`}).join("");
+  $("phList").classList.add("hide");$("phDone").classList.remove("hide");S.booked=true;
+  addMoney(1,Math.round(tot*0.10));toast(`Dorixona buyurtmasi: <b>+${fmt(Math.round(tot*0.10))}</b> platformaga`);
+}
+function renderMap(){
+  const lv={"Termiz":2,"Termiz sh.":1,"Angor":1,"Jarqo‘rg‘on":0};
+  const cnt={"Termiz":4,"Termiz sh.":2,"Angor":1};
+  $("map").innerHTML=DISTRICTS.map(d=>`<div class="tile ${lv[d]===2?"l2":lv[d]===1?"l1":""}"><span>${d}</span><i>${cnt[d]||0}</i></div>`).join("");
+}
+function addMoney(i,v){S.money[i]=v;$("m1").textContent=S.money[0]?fmt(S.money[0]):"—";$("m2").textContent=S.money[1]?fmt(S.money[1]):"—";$("m3").textContent=S.money[2]?fmt(S.money[2])+"/oy":"—";$("sum").textContent=fmt(S.money[0]+S.money[1])+(S.money[2]?" + obuna":"")}
+let tt;function toast(h){const t=$("toast");t.innerHTML=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D9A441" stroke-width="2.5" style="flex:none"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg><span>${h}</span>`;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2600)}
+
+const BAR=[
+ {title:"Salom, Bahodir aka",sub:"Termiz tumani · 6 bosh qoramol",role:["Chorvador",""]},
+ {title:"AI triaj",sub:"Oqbosh · sigir, 4 yosh",role:["Chorvador",""]},
+ {title:"Vet. Sardor R.",sub:"Termiz tumani · VetMind Verified",role:["Veterinar","vet"]},
+ {title:"Retsept dorilari",sub:"Bahodir aka uchun · Termiz",role:["Chorvador",""]},
+ {title:"Veterinariya boshqarmasi",sub:"Surxondaryo · monitoring paneli",role:["B2G","gov"]}
+];
+const HASH=["ariza","ai","veterinar","dorixona","monitoring"];
+function go(i){
+  S.step=i;if(location.hash!=="#"+HASH[i])history.replaceState(null,"","#"+HASH[i]);document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",+v.dataset.v===i));
+  const b=BAR[i];$("abTitle").textContent=b.title;$("abSub").textContent=b.sub;$("role").textContent=b.role[0];$("role").className="role "+b.role[1];
+  $("body").scrollTop=0;renderSteps();setCta();
+  if(i===1&&$("result").classList.contains("hide")){
+    const msgs=["Alomatlar, rasm va hudud ma’lumotlari solishtirilmoqda","Termiz tumanidagi so‘nggi holatlar tekshirilmoqda","Eng yaqin veterinar topilmoqda"];let k=0;
+    const iv=setInterval(()=>{k++;if(k<3)$("ltxt").textContent=msgs[k]},700);
+    setTimeout(()=>{clearInterval(iv);$("loader").classList.add("hide");$("result").classList.remove("hide");showTriage();setCta()},2100);
+  }
+  if(i===2)renderVet();
+  if(i===3&&!S.booked){S.ph=null;renderPh()}
+  if(i===4){renderMap();addMoney(2,5000000)}
+}
+function setCta(){
+  const c=$("cta");c.disabled=false;c.className="btn";
+  const st=S.step;
+  if(st===0){c.textContent="Arizani yuborish";c.disabled=S.sym.size===0}
+  else if(st===1){c.textContent="Veterinar ekraniga o‘tish →";c.disabled=$("result").classList.contains("hide")}
+  else if(st===2){c.textContent=["Arizani qabul qilish","Retseptni yuborish","Chorvador ekraniga o‘tish →"][S.vet];if(S.vet===1)c.className="btn gold"}
+  else if(st===3){if(!S.booked){c.textContent=S.ph===null?"Dorixonani tanlang":"Band qilish";c.disabled=S.ph===null;c.className=S.ph===null?"btn":"btn gold"}else c.textContent="Monitoring paneli →"}
+  else {c.textContent="Veterinariya qo‘mitasiga yuborish";c.className="btn"}
+}
+$("cta").onclick=next;
+function next(){
+  const st=S.step;
+  if(st===0){if(!S.sym.size)return;triage();$("result").classList.add("hide");$("loader").classList.remove("hide");go(1)}
+  else if(st===1){if($("result").classList.contains("hide"))return;go(2)}
+  else if(st===2){if(S.vet===0){setVet(1);addMoney(0,30000);toast("Veterinar chaqiruvi: <b>+30 000 so‘m</b> platformaga");setCta()}else if(S.vet===1){if(!S.rx.some(r=>r.on))return;setVet(2);setCta()}else go(3)}
+  else if(st===3){if(!S.booked){if(S.ph!==null)book();setCta()}else go(4)}
+  else {toast("Signal yuborildi: <b>Termiz tumani</b> veterinariya bo‘limi");}
+}
+function jump(i){
+  if(i===S.step)return;
+  if(i>=1&&!S.tri){triage()}
+  if(i>=1){$("loader").classList.add("hide");$("result").classList.remove("hide");showTriage()}
+  if(i>=2&&!S.rx)renderVet();
+  go(i);
+}
+$("reset").onclick=()=>{history.replaceState(null,"","#ariza");init()};
+function fromHash(){const i=HASH.indexOf(location.hash.slice(1));if(i>0&&i!==S.step)jump(i);else if(i===0&&S.step!==0)init()}
+window.addEventListener("hashchange",fromHash);
+document.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key===" "){e.preventDefault();next()}if(e.key==="r"||e.key==="R"){history.replaceState(null,"","#ariza");init()}});
+const H0=location.hash;init();if(H0){history.replaceState(null,"",H0);fromHash()}
+</script>
+</body>
+</html>
