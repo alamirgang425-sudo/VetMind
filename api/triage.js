@@ -83,7 +83,7 @@ export async function POST(request) {
     try { const e = (await res.json())?.error; code = String(e?.code || e?.type || "").slice(0, 60); } catch {}
     console.error("openai_error", res.status, code);
     const msg =
-      code === "insufficient_quota" ? "AI vaqtincha ishlamayapti: OpenAI hisobida mablag‘ tugagan" :
+      code === "insufficient_quota" || code === "credit_balance_exhausted" ? "AI vaqtincha ishlamayapti: OpenAI hisobida mablag‘ tugagan" :
       res.status === 401 ? "AI vaqtincha ishlamayapti: OpenAI kaliti noto‘g‘ri" :
       res.status === 404 ? "AI vaqtincha ishlamayapti: tanlangan model mavjud emas" :
       res.status === 429 ? "AI hozir band, birozdan keyin urinib ko‘ring" : "AI xizmati javob bermadi";
