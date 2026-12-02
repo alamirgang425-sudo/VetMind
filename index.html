@@ -135,13 +135,72 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .mic svg{width:20px;height:20px}
 @media (max-width:380px){.grid2{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+/* ===== Premium layer: "Yaylov va aniqlik" — pasture palette, one illustrated hero, quiet everything else ===== */
+:root{--bg:#F1F5EF;--surface:#FFFFFF;--sunk:#EAF0E8;--ink:#10241B;--muted:#56695F;--line:#DCE5DA;
+  --brand:#0F3D2E;--brand-2:#2F7D57;--on-brand:#FFFFFF;--gold:#D9A441;--gold-ink:#3A2A06;--gold-soft:#F6EBD0;--r:16px;
+  --sky-1:#F7E6BF;--sky-2:#EAF2EC;--hill-1:#B9D3A8;--hill-2:#6FA57A;--hill-3:#2F7D57;--hill-4:#1D5A3F}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#08130E;--surface:#10201A;--sunk:#0C1913;--ink:#E7EFEA;--muted:#93A79C;--line:#21352B;
+  --brand:#3E9F7B;--brand-2:#57B591;--on-brand:#06140F;--gold:#E0B25A;--gold-ink:#241703;--gold-soft:#33291A;
+  --sky-1:#1B2A22;--sky-2:#0F1D17;--hill-1:#1F3A2C;--hill-2:#22503A;--hill-3:#1F6247;--hill-4:#133F2D}}
+:root[data-theme="dark"]{--bg:#08130E;--surface:#10201A;--sunk:#0C1913;--ink:#E7EFEA;--muted:#93A79C;--line:#21352B;
+  --brand:#3E9F7B;--brand-2:#57B591;--on-brand:#06140F;--gold:#E0B25A;--gold-ink:#241703;--gold-soft:#33291A;
+  --sky-1:#1B2A22;--sky-2:#0F1D17;--hill-1:#1F3A2C;--hill-2:#22503A;--hill-3:#1F6247;--hill-4:#133F2D}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.top{background:#0F3D2E;color:#fff;box-shadow:0 1px 0 rgb(255 255 255 / .06),0 6px 18px -12px rgb(0 0 0 / .5)}
+.brand{display:flex;align-items:center;gap:10px;font-size:16px;letter-spacing:.04em}
+.brand small{margin-top:2px}
+.brand .mark{flex:none;width:30px;height:30px}
+.chip-role{border-color:rgb(255 255 255 / .28);color:#fff;font-weight:500}
+main h1{font-family:var(--f-brand);font-weight:700;font-size:21px;line-height:1.25;letter-spacing:-.01em}
+.card{border-radius:var(--r);border-color:var(--line)}
+.item{border-radius:14px;transition:border-color .15s}
+.item:hover{border-color:var(--brand-2)}
+.btn{border-radius:14px;letter-spacing:.01em;transition:transform .08s,background-color .15s}
+.btn:active{transform:scale(.985)}
+.btn:not(.ghost):not(.gold):hover{background:var(--brand-2)}
+.btn.gold{background:var(--gold);color:var(--gold-ink)}
+input,select,textarea{background:var(--surface);border-radius:12px}
+.chip{font-weight:500}
+.tabs{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px)}
+.tab[aria-current="page"] .tab-ic{background:color-mix(in srgb,var(--brand-2) 16%,transparent);border-radius:999px;padding:3px 14px;margin:-3px -14px}
+.kpi b{font-family:var(--f-brand);font-weight:700;font-size:22px}
+.empty{background:color-mix(in srgb,var(--surface) 60%,transparent)}
+/* Welcome */
+.welcome{display:flex;flex-direction:column;gap:22px;padding-bottom:8px}
+.scene{position:relative;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-top:-16px;overflow:hidden;background:linear-gradient(180deg,var(--sky-1),var(--sky-2))}
+.scene svg{display:block;width:100%;height:auto}
+.scene .vet-dot{offset-path:path("M78 150 C 140 120, 200 170, 262 132 S 318 116, 330 128");offset-distance:0%;animation:ride 4.8s cubic-bezier(.45,.05,.35,1) .6s forwards}
+@keyframes ride{to{offset-distance:100%}}
+@media (prefers-reduced-motion:reduce){.scene .vet-dot{animation:none;offset-distance:100%}}
+.welcome-copy h1{font-family:var(--f-brand);font-size:clamp(24px,6.6vw,30px);line-height:1.16;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.welcome-copy p{margin:10px 0 0;color:var(--muted);font-size:15.5px;line-height:1.55;max-width:34em}
+.cta-main{min-height:56px;font-size:16px;border-radius:16px;width:100%;justify-content:space-between;padding-inline:20px}
+.cta-main svg{width:22px;height:22px}
+.cap-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.cap-list li{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.cap-list li:first-child{border-top:0;padding-top:4px}
+.cap-ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:var(--gold-soft);color:var(--brand)}
+.cap-ic svg{width:22px;height:22px}
+.cap-list b{display:block;font-size:15.5px;margin-bottom:2px}
+.cap-list span{color:var(--muted);font-size:14px;line-height:1.45}
+.welcome h2.sec{font-family:var(--f-brand);font-size:16px;font-weight:700;margin:4px 0 6px}
+.pro-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pro-card{display:flex;flex-direction:column;gap:8px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;color:inherit;min-width:0}
+.pro-card:hover{border-color:var(--brand-2)}
+.pro-card .pc-ic{width:36px;height:36px;border-radius:11px;background:var(--brand);color:var(--on-brand);display:grid;place-items:center}
+.pro-card .pc-ic svg{width:20px;height:20px}
+.pro-card b{font-size:15px}
+.pro-card span{color:var(--muted);font-size:13px;line-height:1.4}
+.trust{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:13px;line-height:1.5;padding:12px 14px;border-radius:14px;background:var(--sunk)}
+.trust svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--brand-2)}
+@media (max-width:360px){.pro-grid{grid-template-columns:1fr}}
 </style>
 <!--/APP-HEAD-->
 </head>
 <body>
 <div class="shell">
   <header class="top">
-    <div class="brand">VetMind<small id="roleLabel">Chorva salomatligi platformasi</small></div>
+    <div class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#D9A441"/><path d="M16 7c-3.6 4.2-6 7.7-6 11a6 6 0 0 0 12 0c0-3.3-2.4-6.8-6-11z" fill="#0F3D2E"/><path d="M16 14.5v8M12 18.5h8" stroke="#F6EBD0" stroke-width="2.4" stroke-linecap="round"/></svg><span>VetMind<small id="roleLabel">Chorva salomatligi platformasi</small></span></div>
     <div class="sp"></div>
     <button class="chip-role" id="statsBtn" type="button" hidden aria-label="Ko‘rsatkichlar">Ko‘rsatkichlar</button>
     <button class="chip-role" id="switchRole" type="button" hidden>Rol</button>
@@ -347,14 +406,35 @@ document.getElementById("switchRole").addEventListener("click",()=>{S.prevMe=S.m
 
 /* ---------- Onboarding ---------- */
 let obRole=null;
+const WELCOME_SCENE=`<svg viewBox="0 0 400 230" role="img" aria-label="Veterinar shifoxonadan fermaga yo‘lda: adirlar, quyosh va poda">
+<circle cx="318" cy="62" r="30" fill="#D9A441" opacity=".9"/>
+<path d="M0 120 C 70 92, 140 104, 210 96 S 340 80, 400 98 V230 H0Z" fill="var(--hill-1)"/>
+<path d="M0 150 C 80 128, 150 140, 230 128 S 350 118, 400 132 V230 H0Z" fill="var(--hill-2)"/>
+<path d="M78 150 C 140 120, 200 170, 262 132 S 318 116, 330 128" fill="none" stroke="#FFF8E6" stroke-width="2.5" stroke-dasharray="6 7" stroke-linecap="round" opacity=".95"/>
+<g transform="translate(56 118)"><rect x="0" y="12" width="44" height="30" rx="3" fill="#F7F4EC"/><path d="M-4 14 L22 0 L48 14Z" fill="#0F3D2E"/><rect x="16" y="24" width="12" height="18" rx="1.5" fill="#2F7D57"/><path d="M22 16v8M18 20h8" stroke="#C2462F" stroke-width="2.6" stroke-linecap="round"/></g>
+<g transform="translate(312 104)"><rect x="0" y="14" width="56" height="34" rx="3" fill="#B5462F"/><path d="M-5 16 L28 0 L61 16Z" fill="#7E2E1F"/><path d="M20 48V30h16v18" fill="#F7E6BF"/><path d="M20 30l16 18M36 30L20 48" stroke="#B5462F" stroke-width="2"/></g>
+<path d="M0 178 C 90 160, 170 176, 250 166 S 360 158, 400 168 V230 H0Z" fill="var(--hill-3)"/>
+<g fill="#F7F4EC"><g transform="translate(150 168)"><rect x="0" y="0" width="30" height="15" rx="7"/><rect x="26" y="-5" width="11" height="10" rx="4"/><rect x="3" y="12" width="3.5" height="9" rx="1.5"/><rect x="22" y="12" width="3.5" height="9" rx="1.5"/><circle cx="10" cy="6" r="3.2" fill="#1D5A3F"/><circle cx="20" cy="4" r="2.4" fill="#1D5A3F"/></g>
+<g transform="translate(205 160)"><rect x="0" y="0" width="26" height="13" rx="6.5"/><rect x="-8" y="-4" width="10" height="9" rx="4"/><rect x="4" y="10" width="3" height="8" rx="1.5"/><rect x="19" y="10" width="3" height="8" rx="1.5"/><circle cx="15" cy="5" r="3" fill="#1D5A3F"/></g>
+<g transform="translate(252 172)"><circle cx="0" cy="6" r="6"/><circle cx="8" cy="3" r="6.5"/><circle cx="16" cy="6" r="6"/><rect x="18" y="1" width="7" height="7" rx="3" fill="#1D5A3F"/><rect x="2" y="10" width="2.4" height="7" rx="1" fill="#1D5A3F"/><rect x="13" y="10" width="2.4" height="7" rx="1" fill="#1D5A3F"/></g></g>
+<path d="M0 204 C 110 192, 210 208, 300 198 S 380 194, 400 198 V230 H0Z" fill="var(--hill-4)"/>
+<g class="vet-dot"><circle r="11" fill="#0F3D2E" stroke="#FFF8E6" stroke-width="2.5"/><path d="M0 -5.5v11M-5.5 0h11" stroke="#D9A441" stroke-width="2.6" stroke-linecap="round"/></g>
+</svg>`;
 function onboarding(){
   if(!obRole){
-    return[h("section",{class:"hero"},h("h1",null,"Kasal hayvonga — 15 daqiqada veterinar"),h("p",null,"Chorvador, veterinar va dorixonani bitta ilovada bog‘laymiz. Rolingizni tanlang.")),
-      ...[["farmer","Chorvadorman","Ariza beraman, vetni kuzataman, dori band qilaman, podam pasportini yuritaman.","farm"],
-          ["vet","Veterinarman","Tumanimdagi arizalarni qabul qilaman, elektron retsept yozaman.","steth"],
-          ["pharmacy","Veterinariya dorixonasiman","Qoldig‘imni yuritaman, band qilingan buyurtmalarni beraman.","pill"]]
-      .map(([k,t,d,i])=>h("button",{class:"role-card",type:"button",onclick:()=>{obRole=k;render()}},h("span",{class:"ic"},ic(i)),h("span",null,h("h2",null,t),h("p",{class:"sub"},d)))),
-      S.prevMe?h("button",{class:"btn ghost block",type:"button",onclick:()=>{S.me=S.prevMe;S.prevMe=null;render()}},"Bekor qilish"):null];
+    const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+    return[h("div",{class:"welcome"},
+      h("div",{class:"scene",html:WELCOME_SCENE}),
+      h("div",{class:"welcome-copy"},h("h1",null,"Hayvon kasal bo‘lsa, veterinar yo‘lda"),
+        h("p",null,"Ariza bering — tumaningizdagi veterinar qabul qiladi, retseptdagi dori qaysi dorixonada borligini ko‘rasiz.")),
+      h("button",{class:"btn cta-main",type:"button",onclick:()=>{obRole="farmer";render()}},h("span",null,"Chorvador sifatida boshlash"),h("span",{html:chev,style:"display:contents"})),
+      h("ul",{class:"cap-list"},[["steth","Veterinar chaqirish","Ariza tumaningizdagi veterinarlarga boradi. Kim qabul qilganini va qachon yetib kelishini ko‘rasiz."],["pill","Retseptdagi dori qayerda bor","Veterinar yozgan dori qaysi dorixonada borligini narxi bilan ko‘rasiz va bir bosishda band qilasiz."],["cart","Ishonchli chorva bozori","Veterinar fermada tekshirgan hayvonlar alohida belgi bilan tepada turadi."],["shield","Sug‘urta va kredit","Hayvon pasportingiz bilan hamkor bank va sug‘urtaga ariza yuborasiz."]].map(([i,b,d])=>h("li",null,h("span",{class:"cap-ic"},ic(i)),h("div",null,h("b",null,b),h("span",null,d))))),
+      h("div",null,h("h2",{class:"sec"},"Mutaxassismisiz?"),
+        h("div",{class:"pro-grid"},
+          h("button",{class:"pro-card",type:"button",onclick:()=>{obRole="vet";render()}},h("span",{class:"pc-ic"},ic("steth")),h("b",null,"Veterinar"),h("span",null,"Tumaningizdagi arizalar, retsept va tekshiruvlar")),
+          h("button",{class:"pro-card",type:"button",onclick:()=>{obRole="pharmacy";render()}},h("span",{class:"pc-ic"},ic("pill")),h("b",null,"Dorixona"),h("span",null,"Qoldiq, narx va band qilingan buyurtmalar")))),
+      h("div",{class:"trust",html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Pilot Surxondaryo viloyati, Oltinsoy tumanida. Ma’lumotlaringizni faqat o‘zingiz va siz ishlayotgan veterinar yoki dorixona ko‘radi.</span>'}),
+      S.prevMe?h("button",{class:"btn ghost block",type:"button",onclick:()=>{S.me=S.prevMe;S.prevMe=null;render()}},"Bekor qilish"):null)];
   }
   const prev=S.prevMe&&S.prevMe.role===obRole?S.prevMe:(S.prevMe?{name:S.prevMe.name,phone:S.prevMe.phone,region:S.prevMe.region,district:S.prevMe.district}:{});const f=profileForm(obRole,prev);
   return[h("button",{class:"btn ghost sm",type:"button",onclick:()=>{obRole=null;render()}},"← Orqaga"),
