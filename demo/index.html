@@ -139,6 +139,31 @@ h2{font-size:22px;line-height:1.2;margin:4px 2px 4px}
 .toast{position:absolute;left:16px;right:16px;bottom:88px;background:var(--g900);color:#fff;border-radius:14px;padding:12px 14px;font-size:13px;display:flex;gap:10px;align-items:center;transform:translateY(20px);opacity:0;transition:.4s;z-index:5}
 .toast.show{transform:none;opacity:1}
 .toast b{color:var(--gold)}
+/* home */
+.home-btn{display:flex;align-items:center;gap:4px}
+.back{width:28px;height:34px;display:none;place-items:center;color:var(--g800)}
+.back.on{display:grid}
+.hero{background:linear-gradient(140deg,var(--g800),var(--g600));color:#fff;border-radius:20px;padding:18px;margin-bottom:12px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-30px;bottom:-40px;width:150px;height:150px;border-radius:50%;background:rgba(217,164,65,.22)}
+.hero small{font-size:12px;color:#BFE0D2;font-weight:600}
+.hero b{display:block;font-size:22px;line-height:1.2;margin:6px 0 14px;max-width:230px}
+.hero .btn{background:var(--gold);color:#2B1E05;box-shadow:none;width:auto;padding:12px 16px;display:inline-flex;position:relative;z-index:1}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tl{background:#fff;border-radius:16px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:.15s}
+.tl:active{transform:scale(.97)}
+.tl .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center}
+.tl b{font-size:14px}.tl small{font-size:12px;color:var(--ink2);line-height:1.3}
+.herd{display:flex;gap:10px;overflow-x:auto;padding-bottom:2px}
+.herd::-webkit-scrollbar{display:none}
+.cow{flex:none;background:var(--g50);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--ink2)}
+.cow b{display:block;font-size:13px;color:var(--ink)}
+.cow.sick{background:var(--red100)}.cow.sick b{color:var(--red)}
+.mini-alert{display:flex;gap:10px;align-items:center;background:var(--amber100);border-radius:14px;padding:12px;margin-bottom:12px;font-size:13px;color:#6B4A0A;width:100%;text-align:left}
+.mini-alert b{color:#6B4A0A}
+.rail .homebtn{display:flex;gap:12px;align-items:center;width:100%;padding:11px 12px;border-radius:12px;font-size:14px;font-weight:600;margin-bottom:6px;text-align:left}
+.rail .homebtn.on{background:#fff;box-shadow:0 2px 10px rgba(11,59,44,.08)}
+.rail .homebtn .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line);flex:none}
+.rail .homebtn.on .n{background:var(--g800);border-color:var(--g800);color:#fff}
 /* monitoring */
 .kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
 .kpi{background:#fff;border-radius:14px;padding:10px}
@@ -168,6 +193,7 @@ h2{font-size:22px;line-height:1.2;margin:4px 2px 4px}
 <div class="stage">
   <aside class="rail">
     <div class="brand"><div class="logo">VM</div><div><b>VetMind</b><span>Jonli demo · Termiz pilot</span></div></div>
+    <button class="homebtn" id="railHome"><span class="n"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg></span>Bosh sahifa</button>
     <ol class="steps" id="steps"></ol>
     <div class="money">
       <small>Shu bitta holatdan platforma daromadi</small>
@@ -176,21 +202,46 @@ h2{font-size:22px;line-height:1.2;margin:4px 2px 4px}
       <div class="row"><span>Dori buyurtmasi × 10 %</span><b id="m2">—</b></div>
       <div class="row"><span>Monitoring obunasi (tuman)</span><b id="m3">—</b></div>
     </div>
-    <div class="hint"><kbd>→</kbd> keyingi qadam <kbd>R</kbd> qayta boshlash</div>
+    <div class="hint"><kbd>→</kbd> keyingi <kbd>H</kbd> bosh sahifa <kbd>R</kbd> qayta</div>
     <button class="reset" id="reset">↺ Demoni qayta boshlash</button>
   </aside>
 
   <div class="phone"><div class="screen">
     <div class="status"><span>9:41</span><span>4G ▮▮▮</span></div>
     <div class="appbar">
-      <div class="who"><div class="logo">VM</div><div><b id="abTitle">Salom, Bahodir aka</b><small id="abSub">Termiz tumani · 6 bosh qoramol</small></div></div>
+      <div class="who"><button class="home-btn" id="homeBtn" aria-label="Bosh sahifa"><span class="back" id="back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 5l-7 7 7 7"/></svg></span><span class="logo">VM</span></button><div><b id="abTitle">Salom, Bahodir aka</b><small id="abSub">Termiz tumani · 6 bosh qoramol</small></div></div>
       <span class="role" id="role">Chorvador</span>
     </div>
     <div class="toast" id="toast"></div>
     <div class="body" id="body">
 
+      <!-- 0. Home -->
+      <section class="view" data-v="-1">
+        <div class="hero">
+          <small>Termiz tumani · bugun</small>
+          <b>Molingiz kasalmi? Veterinar 20 daqiqada yetib keladi</b>
+          <button class="btn" data-go="0">Yangi ariza berish →</button>
+        </div>
+        <button class="mini-alert" data-go="4"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C98A12" stroke-width="2" style="flex:none"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span><b>Hududingizda ogohlantirish:</b> oqsil alomatlari ko‘paydi. Batafsil →</span></button>
+        <div class="tiles">
+          <button class="tl" data-go="1"><span class="ic" style="background:var(--g100)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14634A" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"/></svg></span><b>AI triaj</b><small>Alomatlarni 15 soniyada baholash</small></button>
+          <button class="tl" data-go="2"><span class="ic" style="background:#E6EEF8"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F6FB3" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span><b>Veterinarlar</b><small>Tumandagi 5 ta tekshirilgan vet</small></button>
+          <button class="tl" data-go="3"><span class="ic" style="background:var(--gold100)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A6213" stroke-width="2"><path d="M4 10h16v10H4zM3 10l2-5h14l2 5M10 15h4M12 13v4"/></svg></span><b>Dorixonalar</b><small>Qoldiq, narx va bron</small></button>
+          <button class="tl" data-go="4"><span class="ic" style="background:#ECE8F6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A3FA0" stroke-width="2"><path d="M3 20h18M6 16V9M11 16V5M16 16v-4M21 16v-8"/></svg></span><b>Monitoring</b><small>Tuman bo‘yicha xavf xaritasi</small></button>
+        </div>
+        <div class="card">
+          <div class="lbl">Mening mollarim · 6 bosh</div>
+          <div class="herd">
+            <div class="cow sick"><b>Oqbosh</b>sigir · e’tibor</div>
+            <div class="cow"><b>Qorako‘z</b>sigir · sog‘</div>
+            <div class="cow"><b>Malla</b>buzoq · sog‘</div>
+            <div class="cow"><b>Bo‘zbosh</b>sigir · sog‘</div>
+          </div>
+        </div>
+      </section>
+
       <!-- 1. Request -->
-      <section class="view on" data-v="0">
+      <section class="view" data-v="0">
         <h2>Molingizga nima bo‘ldi?</h2>
         <p class="sub">Alomatlarni belgilang — AI 15 soniyada baholaydi.</p>
         <div class="card animal">
@@ -321,7 +372,7 @@ function init(){
   $("reqCard").classList.add("req");
   ["photo","voice"].forEach(id=>{$(id).classList.remove("ok")});
   $("photo").querySelector("span").textContent="Rasm qo‘shish";$("voice").querySelector("span").textContent="Ovozli izoh";
-  renderChips();go(0);
+  renderChips();go(-1);
 }
 function renderSteps(){
   $("steps").innerHTML=STEPS.map((s,i)=>`<li class="${i===S.step?"on":i<S.step?"done":""}"><button data-i="${i}"><span class="n">${i<S.step?"✓":i+1}</span><span><span class="t">${s.t}</span><br><span class="s">${s.s}</span></span></button></li>`).join("");
@@ -409,17 +460,19 @@ function renderMap(){
 function addMoney(i,v){S.money[i]=v;$("m1").textContent=S.money[0]?fmt(S.money[0]):"—";$("m2").textContent=S.money[1]?fmt(S.money[1]):"—";$("m3").textContent=S.money[2]?fmt(S.money[2])+"/oy":"—";$("sum").textContent=fmt(S.money[0]+S.money[1])+(S.money[2]?" + obuna":"")}
 let tt;function toast(h){const t=$("toast");t.innerHTML=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D9A441" stroke-width="2.5" style="flex:none"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg><span>${h}</span>`;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2600)}
 
+const HOMEBAR={title:"Salom, Bahodir aka",sub:"Termiz tumani · 6 bosh qoramol",role:["Chorvador",""]};
 const BAR=[
- {title:"Salom, Bahodir aka",sub:"Termiz tumani · 6 bosh qoramol",role:["Chorvador",""]},
+ {title:"Yangi ariza",sub:"Oqbosh · sigir, 4 yosh",role:["Chorvador",""]},
  {title:"AI triaj",sub:"Oqbosh · sigir, 4 yosh",role:["Chorvador",""]},
  {title:"Vet. Sardor R.",sub:"Termiz tumani · VetMind Verified",role:["Veterinar","vet"]},
  {title:"Retsept dorilari",sub:"Bahodir aka uchun · Termiz",role:["Chorvador",""]},
  {title:"Veterinariya boshqarmasi",sub:"Surxondaryo · monitoring paneli",role:["B2G","gov"]}
 ];
 const HASH=["ariza","ai","veterinar","dorixona","monitoring"];
+const hashOf=i=>i<0?"bosh":HASH[i];
 function go(i){
-  S.step=i;if(location.hash!=="#"+HASH[i])history.replaceState(null,"","#"+HASH[i]);document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",+v.dataset.v===i));
-  const b=BAR[i];$("abTitle").textContent=b.title;$("abSub").textContent=b.sub;$("role").textContent=b.role[0];$("role").className="role "+b.role[1];
+  S.step=i;if(location.hash!=="#"+hashOf(i))history.replaceState(null,"","#"+hashOf(i));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",+v.dataset.v===i));
+  const b=i<0?HOMEBAR:BAR[i];$("back").classList.toggle("on",i>=0);$("railHome").classList.toggle("on",i<0);document.querySelector(".cta").classList.toggle("hide",i<0);$("abTitle").textContent=b.title;$("abSub").textContent=b.sub;$("role").textContent=b.role[0];$("role").className="role "+b.role[1];
   $("body").scrollTop=0;renderSteps();setCta();
   if(i===1&&$("result").classList.contains("hide")){
     const msgs=["Alomatlar, rasm va hudud ma’lumotlari solishtirilmoqda","Termiz tumanidagi so‘nggi holatlar tekshirilmoqda","Eng yaqin veterinar topilmoqda"];let k=0;
@@ -442,6 +495,7 @@ function setCta(){
 $("cta").onclick=next;
 function next(){
   const st=S.step;
+  if(st<0){go(0);return}
   if(st===0){if(!S.sym.size)return;triage();$("result").classList.add("hide");$("loader").classList.remove("hide");go(1)}
   else if(st===1){if($("result").classList.contains("hide"))return;go(2)}
   else if(st===2){if(S.vet===0){setVet(1);addMoney(0,30000);toast("Veterinar chaqiruvi: <b>+30 000 so‘m</b> platformaga");setCta()}else if(S.vet===1){if(!S.rx.some(r=>r.on))return;setVet(2);setCta()}else go(3)}
@@ -455,10 +509,13 @@ function jump(i){
   if(i>=2&&!S.rx)renderVet();
   go(i);
 }
-$("reset").onclick=()=>{history.replaceState(null,"","#ariza");init()};
-function fromHash(){const i=HASH.indexOf(location.hash.slice(1));if(i>0&&i!==S.step)jump(i);else if(i===0&&S.step!==0)init()}
+$("reset").onclick=()=>{history.replaceState(null,"","#bosh");init()};
+function goHome(){if(S.step!==-1)go(-1)}
+$("homeBtn").onclick=goHome;$("railHome").onclick=goHome;
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const i=+b.dataset.go;i===0?go(0):jump(i)});
+function fromHash(){const h=location.hash.slice(1);if(h==="bosh"){goHome();return}const i=HASH.indexOf(h);if(i>0&&i!==S.step)jump(i);else if(i===0&&S.step!==0)go(0)}
 window.addEventListener("hashchange",fromHash);
-document.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key===" "){e.preventDefault();next()}if(e.key==="r"||e.key==="R"){history.replaceState(null,"","#ariza");init()}});
+document.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key===" "){e.preventDefault();next()}if(e.key==="r"||e.key==="R"){history.replaceState(null,"","#bosh");init()}if(e.key==="Escape"||e.key==="h"||e.key==="H")goHome()});
 const H0=location.hash;init();if(H0){history.replaceState(null,"",H0);fromHash()}
 </script>
 </body>

@@ -20,7 +20,7 @@ O‘zbekiston chorvachiligi uchun raqamli platforma: chorvador, veterinar va vet
 
 ## Jonli demo
 
-`demo/index.html` — taqdimot uchun alohida demo: chorvador arizasi → AI triaj → veterinar va e-retsept → dorixonada band qilish → epizootik monitoring. Internetsiz ishlaydi, AI javobi demo rejimida. Har bir sahifa o‘z manzili bilan ochiladi: `/demo/#ariza`, `#ai`, `#veterinar`, `#dorixona`, `#monitoring`. Boshqaruv: → keyingi qadam, R qayta boshlash.
+`demo/index.html` — taqdimot uchun alohida demo: chorvador arizasi → AI triaj → veterinar va e-retsept → dorixonada band qilish → epizootik monitoring. Internetsiz ishlaydi, AI javobi demo rejimida. Bosh sahifadan (`/demo` yoki `#bosh`) barcha bo‘limlarga tugma orqali o‘tiladi, har bir ekranda orqaga qaytish tugmasi bor. Har bir sahifa o‘z manzili bilan ham ochiladi: `#ariza`, `#ai`, `#veterinar`, `#dorixona`, `#monitoring`. Boshqaruv: → keyingi qadam, H bosh sahifa, R qayta boshlash.
 
 ## Telefonda ilova sifatida
 
