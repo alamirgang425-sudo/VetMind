@@ -4,7 +4,7 @@ O‘zbekiston chorvachiligi uchun raqamli platforma: chorvador, veterinar va vet
 
 ## Tarkib
 
-`index.html` — butun MVP bitta faylda (mobil veb-ilova: HTML, CSS va JavaScript).
+`index.html` — butun MVP bitta faylda (mobil veb-ilova: HTML, CSS va JavaScript). `manifest.webmanifest` va `icon-*.png` — telefonga o‘rnatish (PWA) uchun.
 
 `api/triage.js` — AI triaj uchun server funksiyasi (OpenAI kaliti faqat shu yerda, maxfiy o‘zgaruvchidan o‘qiladi).
 
@@ -17,6 +17,10 @@ O‘zbekiston chorvachiligi uchun raqamli platforma: chorvador, veterinar va vet
 - **Boshqaruv (egaga):** kredit va sug‘urta arizalarini ma’qullash yoki rad etish, e’lonlar moderatsiyasi.
 - **Bildirishnoma belgilari:** yangi arizalar, takliflar va buyurtmalar soni menyuda.
 - **Ko‘rsatkichlar:** arizalar, javob vaqti, dori, ozuqa va chorva savdosi aylanmasi, platforma daromadi (dori 10 %, ozuqa 4 %, savdo 2,5 %).
+
+## Telefonda ilova sifatida
+
+Sayt telefon ekraniga moslashgan va PWA sifatida o‘rnatiladi: brauzerda saytni oching → menyu → **Bosh ekranga qo‘shish** (Android: *Ilovani o‘rnatish*). Shundan so‘ng VetMind o‘z belgisi bilan, brauzer panelisiz, alohida ilova kabi ochiladi.
 
 ## Ishga tushirish
 
