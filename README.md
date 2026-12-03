@@ -18,6 +18,12 @@ O‘zbekiston chorvachiligi uchun raqamli platforma: chorvador, veterinar va vet
 - **Bildirishnoma belgilari:** yangi arizalar, takliflar va buyurtmalar soni menyuda.
 - **Ko‘rsatkichlar:** arizalar, javob vaqti, dori, ozuqa va chorva savdosi aylanmasi, platforma daromadi (dori 10 %, ozuqa 4 %, savdo 2,5 %).
 
+## Ilova tuzilishi
+
+- **Bosh sahifa** har bir rol uchun (chorvador, veterinar, dorixona): salomlashuv, asosiy tugma, faol arizalar holati, epizootik ogohlantirish va barcha bo‘limlarga o‘tish tugmalari.
+- Har bir bo‘lim o‘z manzilida ochiladi (`#home`, `#new`, `#myreq`, `#market`, `#herd`, `#shop`, `#fin`, `#stats`…), telefonning “orqaga” tugmasi bo‘limlar orasida ishlaydi.
+- `sw.js` — service worker: ilova darhol ochiladi, internet uzilsa oxirgi nusxa ko‘rsatiladi; `/api` va ma’lumotlar bazasi keshlanmaydi.
+
 ## Jonli demo
 
 `demo/index.html` — taqdimot uchun alohida demo: chorvador arizasi → AI triaj → veterinar va e-retsept → dorixonada band qilish → epizootik monitoring. Internetsiz ishlaydi, AI javobi demo rejimida. Bosh sahifadan (`/demo` yoki `#bosh`) barcha bo‘limlarga tugma orqali o‘tiladi, har bir ekranda orqaga qaytish tugmasi bor. Har bir sahifa o‘z manzili bilan ham ochiladi: `#ariza`, `#ai`, `#veterinar`, `#dorixona`, `#monitoring`. Boshqaruv: → keyingi qadam, H bosh sahifa, R qayta boshlash.
