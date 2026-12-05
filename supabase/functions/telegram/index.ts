@@ -8,7 +8,15 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const botToken = () => Deno.env.get("TG_BOT_TOKEN") ?? "";
+// The bot token is an Edge Function secret; any of these names works.
+const TOKEN_NAMES = ["TG_BOT_TOKEN", "TELEGRAM_TOKEN", "TELEGRAM_BOT_TOKEN", "telegram_token"];
+const botToken = () => {
+  for (const n of TOKEN_NAMES) {
+    const v = (Deno.env.get(n) ?? "").trim();
+    if (v) return v;
+  }
+  return "";
+};
 const APP_URL = (Deno.env.get("APP_URL") ?? "https://vetmind-mu.vercel.app").replace(/\/$/, "");
 const EMAIL_DOMAIN = "tg.vetmind.uz";
 const CODE_TTL_MS = 10 * 60 * 1000;
@@ -256,7 +264,16 @@ Deno.serve(async (req) => {
     if (path === "/webhook" && req.method === "POST") return await webhook(req);
     if (path === "/notify" && req.method === "POST") return await notify(req);
     if (path === "/setup" && req.method === "POST") return await setup(req);
-    if (path === "/health") return json({ ok: true, bot: botToken() ? await botUsername() : null });
+    if (path === "/health") {
+      const me = botToken() ? await tg("getMe", {}) : null;
+      return json({
+        ok: true,
+        hasToken: !!botToken(),
+        tokenSecrets: Object.keys(Deno.env.toObject()).filter((k) => /tg|telegram/i.test(k)),
+        bot: me?.result?.username ?? null,
+        telegramError: me && !me.ok ? me.description ?? "error" : null,
+      });
+    }
     return json({ error: "not_found" }, 404);
   } catch (e) {
     console.error(e);
