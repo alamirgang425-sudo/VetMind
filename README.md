@@ -18,6 +18,14 @@ O‘zbekiston chorvachiligi uchun raqamli platforma: chorvador, veterinar va vet
 - **Bildirishnoma belgilari:** yangi arizalar, takliflar va buyurtmalar soni menyuda.
 - **Ko‘rsatkichlar:** arizalar, javob vaqti, dori, ozuqa va chorva savdosi aylanmasi, platforma daromadi (dori 10 %, ozuqa 4 %, savdo 2,5 %).
 
+## Ishga tushirish (launch) qismi
+
+- **Telegram orqali kirish.** Hisob Telegram akkauntga bog‘lanadi: telefon almashsa yoki brauzer tozalansa ham profil va arizalar saqlanadi. Oldin anonim kiritilgan ma’lumotlar yo‘qolmaydi.
+- **Telegram xabarnomalar.** Veterinarga — tumanidagi yangi ariza; chorvadorga — qabul qilindi, yo‘lda, yetib keldi, dori tayyor; dorixonaga — yangi bron; adminga — yangi veterinar.
+- **Veterinarni tekshirish.** Veterinar diplom/litsenziya raqamini kiritadi, admin “Admin” bo‘limida tasdiqlaydi. Tasdiqlanmagan veterinar arizalarni ko‘rmaydi va retsept yoza olmaydi (bazada majburiy).
+- **Huquqiy sahifalar:** `privacy.html`, `terms.html`.
+- Server qismi: `supabase/functions/telegram` (Edge Function, `verify_jwt=false`), `supabase/migrations/0004_launch.sql`. Bot tokeni Supabase’da `TG_BOT_TOKEN` maxfiy o‘zgaruvchisida, boshqa maxfiy kalitlar `app_settings` jadvalida (faqat server o‘qiydi).
+
 ## Ilova tuzilishi
 
 - **Bosh sahifa** har bir rol uchun (chorvador, veterinar, dorixona): salomlashuv, asosiy tugma, faol arizalar holati, epizootik ogohlantirish va barcha bo‘limlarga o‘tish tugmalari.

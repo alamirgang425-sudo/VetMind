@@ -306,6 +306,24 @@ input[type=file]::file-selector-button{border:0;border-radius:10px;background:va
 }
 @media (prefers-reduced-motion:reduce){.skel i{animation:none}}
 @media (max-width:350px){.kpis.home{grid-template-columns:1fr 1fr}}
+/* ===== Layer 4: Telegram sign-in, verification, admin ===== */
+.tg-card{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px}
+.tg-card .row{align-items:flex-start;gap:12px}
+.tg-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#229ED9;color:#fff;flex:none}
+.tg-ic svg{width:22px;height:22px}
+.tg-card b{font-size:15px}.tg-card p{margin:2px 0 0;color:var(--muted);font-size:13px;line-height:1.4}
+.btn.tg{background:#229ED9;color:#fff;border-color:#229ED9}
+.btn.tg:hover{background:#1c8dc4}
+.tg-wait{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:8px 4px 4px}
+.tg-wait .spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);border-top-color:#229ED9;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pending-card{background:var(--gold-soft);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.pending-card b{font-size:16px}.pending-card p{margin:0;font-size:14px;line-height:1.45}
+.pending-card.bad{background:color-mix(in srgb,var(--bad) 12%,var(--surface))}
+.adm-item{display:flex;flex-direction:column;gap:8px}
+.adm-item .meta{color:var(--muted);font-size:13px}
+.legal-links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:12.5px}
+.legal-links a{color:var(--muted);text-decoration:none}.legal-links a:hover{color:var(--brand-2)}
 </style>
 <!--/APP-HEAD-->
 </head>
@@ -362,6 +380,8 @@ function h(tag,attrs,...kids){const e=document.createElement(tag);
   for(const c of kids.flat()){ if(c==null||c===false)continue; e.append(c instanceof Node?c:document.createTextNode(String(c)))}
   return e}
 const ICON={
+ tg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.4 4.3 2.9 11.4c-1.3.5-1.2 1.3-.2 1.6l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.6zM9.3 14.1l9-5.7c.4-.3.8-.1.5.2l-7.7 7-.3 3.2z"/></svg>',
+ shield2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M12 8v5M12 16h.01"/></svg>',
  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
  chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
@@ -452,7 +472,7 @@ let remoteTimer=null;const refreshRemoteSoon=()=>{clearTimeout(remoteTimer);remo
 
 /* ---------- App state ---------- */
 const S={db:null,shared:false,backend:"local",sb:null,remoteStats:null,remoteOutbreaks:[],uid:null,role:ls.get("vetora.role"),tab:null,me:null,
-  requests:[],vets:[],pharmacies:[],orders:[],animals:[],listings:[],offers:[],myLead:null,allLeads:null,user:null,sample:null,dict:null,loaded:false,sheet:null};
+  requests:[],vets:[],pharmacies:[],orders:[],animals:[],listings:[],offers:[],myLead:null,allLeads:null,tgLink:undefined,user:null,sample:null,dict:null,loaded:false,sheet:null};
 const isLive=()=>["home","requests","stats","myreq","inbox","orders","search","market"].includes(S.tab);
 
 async function boot(){
@@ -482,7 +502,8 @@ function subscribe(){
   db.collection("listings").orderBy("createdAt","desc").limit(300).onSnapshot(s=>{S.listings=list(s);liveRender()},onErr);
   db.collection("offers").orderBy("createdAt","desc").limit(500).onSnapshot(s=>{S.offers=list(s);liveRender()},onErr);
   db.doc("leads/"+S.uid).onSnapshot(s=>{S.myLead=s.exists?s.data():null;if(S.tab==="fin"&&!document.activeElement?.closest?.("[data-editing]"))render()},()=>{});
-  (S.backend==="supabase"?S.sb.rpc("is_admin").then(r=>!!r.data):S.user?S.user.isOwner():Promise.resolve(true)).then(own=>{S.isOwner=!!own;if(own)S.leadsWatched=true;if(own)db.collection("leads").onSnapshot(s=>{S.allLeads=list(s);if(S.tab==="stats")render()},()=>{})}).catch(()=>{});
+  (S.backend==="supabase"?S.sb.rpc("is_admin").then(r=>!!r.data):S.user?S.user.isOwner():Promise.resolve(true)).then(own=>{S.isOwner=!!own;if(own&&S.me)render();if(own)S.leadsWatched=true;if(own)db.collection("leads").onSnapshot(s=>{S.allLeads=list(s);if(S.tab==="stats")render()},()=>{})}).catch(()=>{});
+  loadTgLink();
   db.doc("data/users/"+S.uid+"/profile").collection("animals").onSnapshot(s=>{S.animals=list(s);if(S.tab==="herd")render();if(S.sheet&&S.sheet.kind==="animal")openAnimal(S.sheet.id)},onErr);
 }
 function liveRender(){ if(!S.me)return; refreshRemoteSoon(); if(isLive())render(); else renderTabs(); if(S.sheet&&S.sheet.kind==="req")openRequest(S.sheet.id,true); if(S.sheet&&S.sheet.kind==="listing")openListing(S.sheet.id,true) }
@@ -495,7 +516,7 @@ const TABS={
  pharmacy:[["home","Bosh","home"],["orders","Buyurtmalar","box"],["stock","Qoldiq","pill"],["profile","Profil","user"]]};
 /* Views reachable from the home screen but not pinned to the tab bar */
 const EXTRA={farmer:["shop","fin","stats"],vet:["stats"],pharmacy:["stats"]};
-const isTabValid=k=>!!(S.me&&k&&(TABS[S.me.role].some(t=>t[0]===k)||(EXTRA[S.me.role]||[]).includes(k)));
+const isTabValid=k=>!!(S.me&&k&&(TABS[S.me.role].some(t=>t[0]===k)||(EXTRA[S.me.role]||[]).includes(k)||(k==="admin"&&S.isOwner)));
 function nav(k){if(!isTabValid(k))k="home";closeSheet();S.tab=k;if(k==="stats"||k==="home")refreshRemoteSoon();if(location.hash!=="#"+k)history.pushState(null,"","#"+k);render();window.scrollTo(0,0)}
 window.addEventListener("popstate",()=>{closeSheet();const k=location.hash.slice(1);if(S.me&&isTabValid(k)&&k!==S.tab){S.tab=k;render();window.scrollTo(0,0)}});
 const ROLE_NAME={farmer:"Chorvador",vet:"Veterinar",pharmacy:"Dorixona"};
@@ -512,7 +533,7 @@ function render(){
   renderTabs();
   if(!S.shared&&!S.sampleHidden)v.append(h("div",{class:"sample-note",role:"note"},h("span",null,"Namuna rejimi: ma’lumotlar faqat shu qurilmada saqlanadi."),h("button",{type:"button","aria-label":"Yopish",onclick:()=>{S.sampleHidden=true;render()}},"×")));
   if(!TABS[S.me.role].some(t=>t[0]===S.tab))v.append(h("button",{class:"btn ghost sm backlink",type:"button",onclick:()=>nav("home")},"← Bosh sahifa"));
-  const views={home:viewHome,market:viewMarket,fin:viewFin,new:viewNew,myreq:viewMyReq,herd:viewHerd,shop:viewShop,stats:viewStats,inbox:viewInbox,requests:viewVetWork,profile:viewProfile,orders:viewOrders,stock:viewStock};
+  const views={admin:viewAdmin,home:viewHome,market:viewMarket,fin:viewFin,new:viewNew,myreq:viewMyReq,herd:viewHerd,shop:viewShop,stats:viewStats,inbox:viewInbox,requests:viewVetWork,profile:viewProfile,orders:viewOrders,stock:viewStock};
   v.append(...[].concat(views[S.tab]()).flat(3).filter(x=>x!=null&&x!==false));
 }
 document.getElementById("statsBtn").addEventListener("click",()=>{S.tab="stats";refreshRemoteSoon();closeSheet();render();window.scrollTo(0,0)});
@@ -541,10 +562,11 @@ function reqProgress(r,showFarmer){const el=reqItem(r,showFarmer);const ix=STATU
   el.append(h("div",{class:"prog","aria-label":"Holat: "+(STATUS[ix]||STATUS[0])[1]},STATUS.map((s,i)=>h("i",{class:i<=ix?"on":null}))));return el}
 function viewHome(){const me=S.me,u=S.uid;const first=(me.name||"").trim().split(/\s+/)[0]||ROLE_NAME[me.role];
   if(me.role==="farmer"){
-    const vetsOn=S.vets.filter(v=>v.online!==false&&v.region===me.region&&norm(v.district)===norm(me.district)).length;
+    const vetsOn=liveVets().filter(v=>v.online!==false&&v.region===me.region&&norm(v.district)===norm(me.district)).length;
     const mine=S.requests.filter(r=>r.farmerId===u),act=mine.filter(r=>r.status!=="done");
     const offers=S.offers.filter(o=>o.sellerId===u&&o.status==="pending").length;
     return[homeHero(greet()+", "+first,(me.district?me.district+" tumani · ":"")+(vetsOn?vetsOn+" ta veterinar onlayn":"ariza tumaningizdagi veterinarlarga boradi"),"Veterinar chaqirish","new"),
+      tgCard(),
       outbreakBanner(me.region,me.district),
       act.length?[secH("Faol arizalar",mine.length>2?"Hammasi":null,"myreq"),h("div",{class:"list"},act.slice(0,2).map(r=>reqProgress(r)))]:null,
       secH("Bo‘limlar"),
@@ -554,11 +576,12 @@ function viewHome(){const me=S.me,u=S.uid;const first=(me.name||"").trim().split
         tile("herd","Podam",S.animals.length?S.animals.length+" bosh · raqamli pasport":"Raqamli pasport","herd"),
         tile("box","Do‘kon","Ozuqa, dori, genetika","shop",cartCount()),
         tile("shield","Sug‘urta va kredit","Hamkor bank va sug‘urta","fin"),
-        tile("chart","Ko‘rsatkichlar","Platforma statistikasi","stats")),
+        tile("chart","Ko‘rsatkichlar","Platforma statistikasi","stats"),adminTile()),
       S.animals.length?[secH("Podam",S.animals.length>4?"Hammasi":null,"herd"),h("div",{class:"herd-row"},S.animals.slice(0,8).map(a=>h("button",{type:"button",onclick:()=>{nav("herd");openAnimal(a.id)}},h("b",null,a.name||a.tag||"Hayvon"),h("span",null,[spName(a.species||a.animal),a.tag].filter(Boolean).join(" · ")))))]:null];
   }
   if(me.role==="vet"){
     const v=S.vets.find(x=>x.id===u)||{};
+    if(needsVerify()&&v.verified!==true)return[homeHero(greet()+", "+first,(me.district?me.district+" tumani":"")+" · hisob tekshirilmoqda","Profilni ko‘rish","profile"),pendingCard(v),tgCard(),adminTile()?h("div",{class:"tiles"},adminTile()):null];
     const fresh=S.requests.filter(r=>r.status==="new"&&r.region===me.region&&norm(r.district)===norm(me.district));
     const urgent=fresh.filter(r=>r.level==="urgent").length;
     const act=S.requests.filter(r=>r.vetId===u&&r.status!=="done");
@@ -571,7 +594,7 @@ function viewHome(){const me=S.me,u=S.uid;const first=(me.name||"").trim().split
         tile("bell","Arizalar","Tumaningizdagi yangi chaqiruvlar","inbox",fresh.length+verifyQueue().length),
         tile("steth","Mening ishim","Qabul qilingan va yakunlangan","requests",act.length),
         tile("user","Profil","Ma’lumotlar va hudud","profile"),
-        tile("chart","Ko‘rsatkichlar","Platforma statistikasi","stats"))];
+        tile("chart","Ko‘rsatkichlar","Platforma statistikasi","stats"),adminTile()),tgCard()];
   }
   const p=S.pharmacies.find(x=>x.id===u)||{stock:{}};
   const mine=S.orders.filter(o=>o.pharmacyId===u);const reserved=mine.filter(o=>o.status==="reserved").length,ready=mine.filter(o=>o.status==="ready").length;
@@ -583,7 +606,69 @@ function viewHome(){const me=S.me,u=S.uid;const first=(me.name||"").trim().split
       tile("box","Buyurtmalar","Band qilingan retseptlar","orders",reserved),
       tile("pill","Qoldiq va narx","Dorilar ro‘yxati","stock",low),
       tile("user","Profil","Manzil va ma’lumotlar","profile"),
-      tile("chart","Ko‘rsatkichlar","Platforma statistikasi","stats"))];
+      tile("chart","Ko‘rsatkichlar","Platforma statistikasi","stats"),adminTile()),tgCard()];
+}
+
+
+/* ---------- Launch: Telegram sign-in, vet verification, admin ---------- */
+const needsVerify=()=>S.backend==="supabase";
+const liveVets=()=>needsVerify()?S.vets.filter(v=>v.verified===true):S.vets;
+const fnUrl=path=>CFG&&CFG.supabaseUrl?CFG.supabaseUrl.replace(/\/$/,"")+"/functions/v1/telegram"+path:null;
+async function loadTgLink(){if(S.backend!=="supabase"){S.tgLink=null;return}
+  try{const {data}=await S.sb.from("tg_links").select("username,first_name,notify").eq("user_id",S.uid).maybeSingle();S.tgLink=data||null}catch{S.tgLink=null}
+  if(S.me&&(S.tab==="home"||S.tab==="profile"))render()}
+function legalLinks(){return h("div",{class:"legal-links"},h("a",{href:"/terms.html"},"Foydalanish shartlari"),h("a",{href:"/privacy.html"},"Maxfiylik siyosati"))}
+function tgCard(inProfile){if(S.backend!=="supabase"||S.tgLink===undefined)return null;
+  if(S.tgLink){if(!inProfile)return null;const t=S.tgLink;
+    return h("div",{class:"tg-card"},h("div",{class:"row"},h("span",{class:"tg-ic"},ic("tg")),h("div",{class:"grow"},h("b",null,"Telegram ulangan"+(t.username?" · @"+t.username:"")),h("p",null,t.notify?"Yangi ariza va holat o‘zgarishlari Telegram’ga keladi.":"Xabarnomalar o‘chirilgan."))),
+      h("button",{class:"btn ghost sm",type:"button",onclick:async e=>{e.target.disabled=true;try{const {error}=await S.sb.from("tg_links").update({notify:!t.notify}).eq("user_id",S.uid);if(error)throw error;await loadTgLink();toast(t.notify?"Xabarnomalar o‘chirildi":"Xabarnomalar yoqildi")}catch{toast("Saqlanmadi, qayta urinib ko‘ring")}e.target.disabled=false}},t.notify?"Xabarnomani o‘chirish":"Xabarnomani yoqish"))}
+  const why=S.me&&S.me.role==="vet"?"Yangi arizalar darhol Telegram’ga keladi, telefon almashsa ham hisobingiz saqlanadi.":S.me&&S.me.role==="pharmacy"?"Yangi bronlar darhol Telegram’ga keladi, telefon almashsa ham hisobingiz saqlanadi.":"Veterinar qabul qilgani va yo‘lga chiqqani Telegram’ga keladi, telefon almashsa ham ma’lumotlaringiz saqlanadi.";
+  return h("div",{class:"tg-card"},h("div",{class:"row"},h("span",{class:"tg-ic"},ic("tg")),h("div",{class:"grow"},h("b",null,"Hisobingizni Telegram’ga ulang"),h("p",null,why))),
+    h("button",{class:"btn tg block",type:"button",onclick:tgLogin},"Telegram orqali ulash"))}
+let tgPoll=null;
+async function tgLogin(){
+  const start=fnUrl("/login/start");if(!start||!S.sb){toast("Telegram orqali kirish bu yerda ishlamaydi");return}
+  const win=window.open("","_blank");
+  let res;try{const {data:{session}}=await S.sb.auth.getSession();
+    const r=await fetch(start,{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseKey,...(session?{Authorization:"Bearer "+session.access_token}:{})},body:"{}"});
+    res=await r.json();if(!r.ok||!res.url)throw new Error(res.error||"xato")}
+  catch(e){if(win)win.close();toast(String(e.message).includes("bot_not_configured")?"Telegram bot hali sozlanmagan":"Telegram bilan bog‘lanib bo‘lmadi");return}
+  if(win)win.location.href=res.url;else location.href=res.url;
+  const status=h("p",{class:"sub",style:"margin:0"},"Telegram’da “Start” tugmasini bosing, keyin shu yerga qayting.");
+  S.sheet={kind:"tgwait"};sheet("Telegram orqali kirish",h("div",{class:"tg-wait"},h("div",{class:"spin","aria-hidden":"true"}),h("b",null,"Tasdiqlash kutilmoqda"),status,
+    h("a",{class:"btn tg block",href:res.url,target:"_blank",rel:"noopener"},"Telegram’ni ochish"),
+    h("p",{class:"sub",style:"margin:0;font-size:12.5px"},"Bot: @"+res.bot)));
+  clearInterval(tgPoll);const t0=Date.now();
+  tgPoll=setInterval(async()=>{
+    if(!S.sheet||S.sheet.kind!=="tgwait"||Date.now()-t0>10*60000){clearInterval(tgPoll);return}
+    try{const r=await fetch(fnUrl("/login/status")+"?nonce="+encodeURIComponent(res.nonce),{headers:{apikey:CFG.supabaseKey}});const j=await r.json();
+      if(j.status==="expired"){clearInterval(tgPoll);status.textContent="Havola eskirdi. Qayta urinib ko‘ring.";return}
+      if(j.status!=="ok")return;clearInterval(tgPoll);status.textContent="Kirilmoqda…";
+      let v=await S.sb.auth.verifyOtp({token_hash:j.token_hash,type:"magiclink"});
+      if(v.error)v=await S.sb.auth.verifyOtp({token_hash:j.token_hash,type:"email"});
+      if(v.error){status.textContent="Kirib bo‘lmadi. Qayta urinib ko‘ring.";return}
+      if(j.same_user){closeSheet();await loadTgLink();toast("Telegram ulandi");render()}else{toast("Kirdingiz");setTimeout(()=>location.reload(),400)}
+    }catch{}},2000);
+}
+function pendingCard(v){if(v.rejected)return h("div",{class:"pending-card bad"},h("b",null,"Hisob tasdiqlanmadi"),h("p",null,v.rejectNote?"Sabab: "+v.rejectNote:"Ma’lumotlaringizni tekshirib, profilda qayta saqlang."),h("p",null,"Diplom raqamini to‘g‘rilab profilda saqlasangiz, qayta ko‘rib chiqiladi."));
+  return h("div",{class:"pending-card"},h("b",null,"Hisobingiz tekshirilmoqda"),h("p",null,"Admin diplom yoki litsenziyangizni tasdiqlagach, tumaningizdagi arizalar sizga kela boshlaydi. Odatda bir ish kuni ichida."),
+    !(v.license)?h("p",null,"Profilda diplom yoki litsenziya raqamini kiriting."):null)}
+const pendingVets=()=>S.vets.filter(v=>v.verified!==true&&!v.rejected&&!v.demo);
+function adminTile(){if(!S.isOwner||S.backend!=="supabase")return null;return tile("shield2","Admin","Veterinarlarni tekshirish","admin",pendingVets().length)}
+function viewAdmin(){
+  const pend=pendingVets(),ok=S.vets.filter(v=>v.verified===true&&!v.demo),rej=S.vets.filter(v=>v.rejected&&v.verified!==true);
+  const setV=async(v,patch,msg)=>{try{await S.db.doc("vets/"+v.id).update(patch);toast(msg)}catch(e){toast(writeErr(e))}};
+  const item=v=>{const note=h("input",{placeholder:"Rad etish sababi (ixtiyoriy)"});
+    return h("div",{class:"card adm-item"},h("div",{class:"row"},h("b",{class:"grow"},v.name||"—"),v.verified===true?h("span",{class:"pill p-ok"},"Tasdiqlangan"):v.rejected?h("span",{class:"pill p-bad"},"Rad etilgan"):h("span",{class:"pill p-warn"},"Kutmoqda")),
+      h("div",{class:"meta"},[v.region,v.district].filter(Boolean).join(", ")+(v.phone?" · "+v.phone:"")),
+      h("div",{class:"meta"},"Diplom/litsenziya: "+(v.license||"kiritilmagan")+(v.workplace?" · "+v.workplace:"")),
+      v.verified===true?h("button",{class:"btn ghost sm",type:"button",onclick:()=>setV(v,{verified:false,rejected:false},"Tasdiq bekor qilindi")},"Tasdiqni bekor qilish")
+        :[h("div",{class:"row"},h("button",{class:"btn sm grow",type:"button",onclick:()=>setV(v,{verified:true,rejected:false,rejectNote:"",verifiedAt:Date.now(),verifiedBy:S.uid},"Tasdiqlandi")},"Tasdiqlash"),
+          h("button",{class:"btn ghost sm",type:"button",onclick:()=>setV(v,{verified:false,rejected:true,rejectNote:note.value.trim()},"Rad etildi")},"Rad etish")),note]);};
+  return[h("h1",null,"Admin"),h("p",{class:"sub"},"Veterinar diplomini tekshirib tasdiqlang. Tasdiqlanmagan veterinar arizalarni ko‘rmaydi va retsept yoza olmaydi."),
+    h("h2",null,"Tekshiruvni kutmoqda ("+pend.length+")"),pend.length?h("div",{class:"list"},pend.map(item)):h("div",{class:"empty"},"Kutayotgan veterinar yo‘q."),
+    h("h2",null,"Tasdiqlangan ("+ok.length+")"),ok.length?h("div",{class:"list"},ok.map(item)):h("div",{class:"empty"},"Hali yo‘q."),
+    rej.length?[h("h2",null,"Rad etilgan ("+rej.length+")"),h("div",{class:"list"},rej.map(item))]:null];
 }
 
 /* ---------- Onboarding ---------- */
@@ -617,12 +702,14 @@ function onboarding(){
           h("button",{class:"pro-card",type:"button",onclick:()=>{obRole="pharmacy";render()}},h("span",{class:"pc-ic"},ic("pill")),h("b",null,"Dorixona"),h("span",null,"Qoldiq, narx va band qilingan buyurtmalar")))),
       h("div",{class:"trust",html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Pilot Surxondaryo viloyati, Termiz shahri va Termiz tumanida. Ma’lumotlaringizni faqat o‘zingiz va siz ishlayotgan veterinar yoki dorixona ko‘radi.</span>'}),
       S.prevMe?h("button",{class:"btn ghost block",type:"button",onclick:()=>{S.me=S.prevMe;S.prevMe=null;render()}},"Bekor qilish"):null,
-      h("a",{class:"demo-link",href:"/demo/"},"Ilova qanday ishlashini ko‘rish — 1 daqiqalik demo →"))];
+      S.backend==="supabase"&&!S.prevMe?h("div",{class:"tg-card"},h("div",{class:"row"},h("span",{class:"tg-ic"},ic("tg")),h("div",{class:"grow"},h("b",null,"Avval ro‘yxatdan o‘tganmisiz?"),h("p",null,"Telegram orqali kiring — boshqa telefonda ham hisobingiz ochiladi."))),h("button",{class:"btn tg block",type:"button",onclick:tgLogin},"Telegram orqali kirish")):null,
+      h("a",{class:"demo-link",href:"/demo/"},"Ilova qanday ishlashini ko‘rish — 1 daqiqalik demo →"),legalLinks())];
   }
   const prev=S.prevMe&&S.prevMe.role===obRole?S.prevMe:(S.prevMe?{name:S.prevMe.name,phone:S.prevMe.phone,region:S.prevMe.region,district:S.prevMe.district}:{});const f=profileForm(obRole,prev);
   return[h("button",{class:"btn ghost sm",type:"button",onclick:()=>{obRole=null;render()}},"← Orqaga"),
     h("h1",null,ROLE_NAME[obRole]+" sifatida ro‘yxatdan o‘tish"),f.el,
-    h("button",{class:"btn block",type:"button",onclick:async e=>{const data=f.read();if(!data)return;e.target.disabled=true;await saveProfile(obRole,data);obRole=null}},"Davom etish")]
+    h("button",{class:"btn block",type:"button",onclick:async e=>{const data=f.read();if(!data)return;e.target.disabled=true;await saveProfile(obRole,data);obRole=null}},"Davom etish"),
+    h("p",{class:"sub",style:"text-align:center;margin:0"},"Davom etish orqali ",h("a",{href:"/terms.html"},"foydalanish shartlari")," va ",h("a",{href:"/privacy.html"},"maxfiylik siyosati"),"ga rozilik bildirasiz.")]
 }
 function profileForm(role,p){
   const nm=role==="pharmacy"?"Dorixona nomi":"Ism-familiya";
@@ -632,17 +719,23 @@ function profileForm(role,p){
   const dl=h("datalist",{id:"pf-dl"});const fillDl=()=>dl.replaceChildren(...(DISTRICTS[region.value]||[]).map(d=>h("option",{value:d})));fillDl();region.addEventListener("change",fillDl);
   const district=h("input",{id:"pf-district",value:p.district||"",list:"pf-dl",placeholder:"Masalan: Termiz"});
   const extra=role==="pharmacy"?h("input",{id:"pf-addr",value:p.address||"",placeholder:"Ko‘cha, mo‘ljal"}):null;
+  const lic=role==="vet"?h("input",{id:"pf-lic",value:p.license||"",placeholder:"Masalan: diplom № 0123456"}):null;
+  const work=role==="vet"?h("input",{id:"pf-work",value:p.workplace||"",placeholder:"Tuman veterinariya bo‘limi yoki xususiy klinika"}):null;
   const el=h("div",{class:"card"},h("label",{class:"f"},nm,name),h("label",{class:"f"},"Telefon",phone),
     h("div",{class:"grid2"},h("label",{class:"f"},"Viloyat",region),h("label",{class:"f"},"Tuman",district,dl)),
-    extra&&h("label",{class:"f"},"Manzil",extra));
+    extra&&h("label",{class:"f"},"Manzil",extra),
+    lic&&h("label",{class:"f"},"Diplom yoki litsenziya raqami",lic),
+    work&&h("label",{class:"f"},"Ish joyi",work),
+    lic&&h("p",{class:"sub",style:"margin:0"},"Admin diplomingizni tekshirgach, tumaningizdagi arizalar sizga kela boshlaydi."));
   return{el,read(){const d={name:name.value.trim(),phone:phone.value.trim(),region:region.value,district:district.value.trim()};
     if(extra)d.address=extra.value.trim();
+    if(lic){d.license=lic.value.trim();d.workplace=work.value.trim();if(!d.license&&needsVerify()){toast("Diplom yoki litsenziya raqamini kiriting");return null}}
     if(!d.name||!d.district){toast(nm+" va tumanni kiriting");return null}return d}}
 }
 async function saveProfile(role,d){
   try{
     const me={...d,role,updatedAt:Date.now()};
-    if(role==="vet"){const cur=S.vets.find(v=>v.id===S.uid)||{};await S.db.doc("vets/"+S.uid).set({...d,online:cur.online??true,updatedAt:Date.now()})}
+    if(role==="vet"){const cur=S.vets.find(v=>v.id===S.uid)||{};const keep={};["verified","verifiedAt","verifiedBy"].forEach(k=>{if(cur[k]!=null)keep[k]=cur[k]});await S.db.doc("vets/"+S.uid).set({...d,...keep,online:cur.online??true,updatedAt:Date.now()})}
     if(role==="pharmacy"){const cur=S.pharmacies.find(v=>v.id===S.uid)||{};await S.db.doc("pharmacies/"+S.uid).set({...d,stock:cur.stock||{},updatedAt:Date.now()})}
     await S.db.doc("data/users/"+S.uid+"/profile").set(me);
     S.me=me;S.role=role;ls.set("vetora.role",role);S.tab=null;render();toast("Saqlandi");
@@ -675,7 +768,7 @@ function viewNew(){
       draft={animal:"sigir",count:1,symptoms:[],note:"",ai:null,photo:null};nav("myreq");toast("Ariza tumaningizdagi veterinarlarga yuborildi");
       waitFor(()=>S.requests.some(r=>r.id===ref.id)).then(ok=>{if(ok&&S.tab==="myreq")openRequest(ref.id)});
     }catch(e){toast(writeErr(e));send.disabled=false}}},"Arizani yuborish");
-  const vetsHere=S.vets.filter(v=>norm(v.district)===norm(me.district)&&v.online).length;
+  const vetsHere=liveVets().filter(v=>norm(v.district)===norm(me.district)&&v.online!==false).length;
   return[outbreakBanner(me.region,me.district),h("div",null,h("h1",null,"Yangi ariza"),h("p",{class:"sub"},me.district+" tumani · hozir "+vetsHere+" ta veterinar onlayn")),
     h("div",{class:"card"},h("h2",null,"Hayvon"),animal,h("label",{class:"f"},"Bosh soni",count)),
     h("div",{class:"card"},h("h2",null,"Alomatlar"),sym,h("label",{class:"f"},"Izoh",h("div",{class:"row"},h("div",{class:"grow"},note),mic)),
@@ -920,6 +1013,7 @@ function outbreakBanner(region,district,all){const o=outbreaks().filter(x=>all?x
 
 /* ---------- Vet ---------- */
 function viewInbox(){const me=S.me;const v=S.vets.find(x=>x.id===S.uid)||{};
+  if(needsVerify()&&v.verified!==true)return[h("h1",null,"Yangi arizalar"),pendingCard(v)];
   const open=S.requests.filter(r=>r.status==="new"&&r.region===me.region&&(scopeAll||norm(r.district)===norm(me.district)))
     .sort((a,b)=>(LVL_RANK[a.level]??1)-(LVL_RANK[b.level]??1)||b.createdAt-a.createdAt);
   return[h("div",{class:"row"},h("div",{class:"grow"},h("h1",null,"Yangi arizalar"),h("p",{class:"sub"},(scopeAll?me.region+" viloyati":me.district+" tumani")+" · shoshilinchlari tepada")),onlineToggle(v)),
@@ -965,7 +1059,9 @@ function viewProfile(){const f=profileForm(S.me.role,S.me);
   const k=S.me.role==="vet"?[["Yakunlangan ko‘rik",mine.length],["O‘rtacha baho",ratings.length?(ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1)+" ★":"—"],["Verified tekshiruvlar",vf],["Tekshiruv daromadi, so‘m",fmt(vf*VERIFY_FEE*VET_SHARE)]]
     :[["Berilgan buyurtma",mine.length],["Savdo, so‘m",fmt(mine.reduce((a,o)=>a+o.total,0))]];
   return[h("h1",null,"Profil"),h("div",{class:"kpis"},k.map(([l,v])=>h("div",{class:"kpi"},h("b",null,String(v)),h("span",null,l)))),f.el,
-    h("button",{class:"btn block",type:"button",onclick:()=>{const d=f.read();if(d)saveProfile(S.me.role,d)}},"Saqlash")]}
+    h("button",{class:"btn block",type:"button",onclick:()=>{const d=f.read();if(d)saveProfile(S.me.role,d)}},"Saqlash"),
+    S.me.role==="vet"&&needsVerify()&&(S.vets.find(x=>x.id===S.uid)||{}).verified!==true?pendingCard(S.vets.find(x=>x.id===S.uid)||{}):null,
+    tgCard(true),legalLinks()]}
 
 /* ---------- Stats (investor view) ---------- */
 function viewStats(){const base=viewStatsBase();const ob=outbreaks();
